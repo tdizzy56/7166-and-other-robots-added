@@ -40,7 +40,7 @@ The driver is the [FRSim learning bot by **tdizzy56**](https://github.com/tdizzy
 
 ### Optional graphics overhaul
 
-The mod menu's **Graphics** section switches on the cinematic renderer that is still hiding in the game: a warm low sun, long shadows fitted to the whole field, a real sky with a sun disc, and a sky-based environment so the metal parts catch the sun and the shadows turn cool blue. Two looks are included, **Golden hour** and **Daylight**, plus **Custom** with sliders for sun direction and height, sun strength, exposure, sky light and haze distance.
+The mod menu's **Graphics** section switches on the cinematic renderer that is still hiding in the game: a warm low sun, long shadows fitted to the whole field, a real sky with a sun disc, and a sky-based environment so the metal parts catch the sun and the shadows turn cool blue. Bloom and a colour grade (warm highlights, cool shadows, saturation, contrast, vignette) sit on top. Two looks are included, **Golden hour** and **Daylight**, plus **Custom** with sliders for sun direction and height, sun strength, exposure, sky light, haze distance, bloom, saturation, contrast, warmth and vignette.
 
 Graphics is **off by default** and changes only rendering (physics, replays and scoring are untouched). Switching it on or off and moving the sliders updates the running match live, with no reload. Every patched value falls back to the game's own when it is off.
 
@@ -112,7 +112,7 @@ Built and maintained by [vrobot-2](https://github.com/vrobot-2). If you are on o
 
 - **Bruiser and Phoenix** are playable. **SPIKE** is beta: the intake stow angle and mass are estimates, and its bumper outline comes from the 1323 base robot.
 - **Bots** have been tested with five robots in a full match. They have not been stress-tested on slow machines.
-- **Graphics** has the cinematic lighting, field-fitted shadows, the sky shader, a sky-based environment and live sliders. Bloom and colour grading, per-part robot materials and photo mode are next — see [`docs/GRAPHICS-PLAN.md`](docs/GRAPHICS-PLAN.md).
+- **Graphics** has the cinematic lighting, field-fitted shadows, the sky shader, a sky-based environment, bloom, colour grading and live sliders. Per-part robot materials and photo mode are next — see [`docs/GRAPHICS-PLAN.md`](docs/GRAPHICS-PLAN.md).
 - Limelight/odometry auto-aim is not simulated; that logic lives inside the game's compiled physics.
 
 More notes, test commands and the release history are in [`docs/KNOWLEDGE-BASE.md`](docs/KNOWLEDGE-BASE.md). The old README is kept as [`README-OLD.md`](README-OLD.md).

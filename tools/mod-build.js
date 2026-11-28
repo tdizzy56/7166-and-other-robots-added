@@ -142,7 +142,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   // 3. shadow light: use the game's own cinematic branch, which fits the shadow camera to the field
   rep('if(e)if(1){let t;', `if(e)if(!${G}.on){let t;`, 'shadow camera fitted to the field');
   // 4. tone mapping and exposure
-  rep('t.toneMapping=y.x8,t.toneMappingExposure=1', `let g=${G};t.toneMapping=g.on&&g.toneMapping!=null?g.toneMapping:y.x8,t.toneMappingExposure=g.on&&g.exposure!=null?g.exposure:1`, 'tone mapping and exposure');
+  rep('t.toneMapping=y.x8,t.toneMappingExposure=1', `let g=${G};t.toneMapping=g.on&&g.toneMapping!=null?g.toneMapping:y.x8,t.toneMappingExposure=g.on&&g.exposure!=null?g.exposure:1;globalThis.__nixGfxPostApply&&globalThis.__nixGfxPostApply(y,t)`, 'tone mapping, exposure and post-processing');
   // 5. the stripped sky material (an empty ShaderMaterial) becomes a gradient + sun disc; its uniforms update every frame
   rep('let i=(0,u.useMemo)(()=>new y.Zg,[])',
     `let i=(0,u.useMemo)(()=>{let g=${G};return new y.Zg({side:y.tw,depthWrite:!1,fog:!1,uniforms:{top:{value:new y.Es(g.skyTop||"#2f5d99")},horizon:{value:new y.Es(g.skyHorizon||"#ffc48a")},sunColor:{value:new y.Es(g.sunColor||"#ffb066")},sunDir:{value:new y.cE(1,.07,0)},glow:{value:g.skyGlow==null?.8:g.skyGlow}},vertexShader:"varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:${JSON.stringify(SKY_FRAG)}})},[])`,

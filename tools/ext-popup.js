@@ -32,8 +32,9 @@
     // graphics overhaul: on/off plus a named look (the values the page-side tools/ext-gfx.js reads)
     var g = Object.assign({ on: false, preset: 'golden' }, L.g || {});
     // sliders: [setting, display format]. Changes reach the page live (bridge -> page attribute -> tools/ext-gfx.js); a match picks them up without a reload.
-    var SL = { azimuth: function (v) { return v + '°'; }, sunElevDeg: function (v) { return v + '°'; }, sunIntensity: function (v) { return (+v).toFixed(1); }, exposure: function (v) { return (+v).toFixed(2); }, envGain: function (v) { return (+v).toFixed(1); }, fogFar: function (v) { return v + 'm'; } };
-    var SLDEF = { azimuth: 45, sunElevDeg: 4, sunIntensity: 2.6, exposure: 1.05, envGain: 3, fogFar: 140 };
+    var SL = { azimuth: function (v) { return v + '°'; }, sunElevDeg: function (v) { return v + '°'; }, sunIntensity: function (v) { return (+v).toFixed(1); }, exposure: function (v) { return (+v).toFixed(2); }, envGain: function (v) { return (+v).toFixed(1); }, fogFar: function (v) { return v + 'm'; },
+      bloom: function (v) { return (+v).toFixed(2); }, saturation: function (v) { return (+v).toFixed(2); }, contrast: function (v) { return (+v).toFixed(2); }, warmth: function (v) { return (v > 0 ? '+' : '') + (+v).toFixed(2); }, vignette: function (v) { return (+v).toFixed(2); } };
+    var SLDEF = { azimuth: 45, sunElevDeg: 4, sunIntensity: 2.6, exposure: 1.05, envGain: 3, fogFar: 140, bloom: 0, saturation: 1, contrast: 1, warmth: 0, vignette: 0 };
     function showSliders() {
       $('gfxsliders').classList.toggle('show', !!g.on);
       Object.keys(SL).forEach(function (k) { var v = g[k] != null ? g[k] : SLDEF[k]; $('sl-' + k).value = v; $('ov-' + k).textContent = SL[k](v); });
