@@ -96,7 +96,7 @@ This uses the leftover cinematic renderer found in the game (sun constants, fiel
 Build everything with one command:
 
 - `node tools/build-all.js` builds the local extension with every robot into `mods/extension` (load unpacked).
-- `node tools/build-all.js --release 0.8.0` makes a release: it also writes `dist/patches.json` and packs `mods/nix-extension.zip` and `mods/extension.crx` (`tools/package-ext.js`). SPIKE (293) is included but off by default in the menu (beta). Commit and push `dist/patches.json`, then attach the zip and crx to a GitHub release.
+- `node tools/build-all.js --release 0.8.0` makes a release: it also writes `dist/patches.json` and packs `mods/nix-extension.zip` and `mods/extension.crx` (`tools/package-ext.js`). SPIKE (293) is included and on by default. Commit and push `dist/patches.json`, then attach the zip and crx to a GitHub release.
 
 The extension does **not** contain the game's code, only our edits. In the page, `guard.js` hooks the game's module loader (`globalThis.TURBOPACK`) and patches each module as it registers, so file names don't matter. Each edit is tried as exact text first and then by shape (`tools/ext-autopatch.js`: short minified names become wildcards), so small game updates that only rename variables keep working. Today's edits were checked against the previous game build and all of them were found. Anything that can't be found leaves the game unmodified, and the status pill says which part.
 

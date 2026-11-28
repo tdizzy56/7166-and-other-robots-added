@@ -110,7 +110,7 @@ Built and maintained by [vrobot-2](https://github.com/vrobot-2). If you are on o
 
 ## Status
 
-- **Bruiser and Phoenix** are playable. **SPIKE** is beta: the intake stow angle and mass are estimates, and its bumper outline comes from the 1323 base robot.
+- **Bruiser, Phoenix and SPIKE** are playable. SPIKE's intake stow angle and mass are estimates, and its bumper outline comes from the 1323 base robot.
 - **Bots** have been tested with five robots in a full match. They have not been stress-tested on slow machines.
 - **Graphics** has the cinematic lighting, field-fitted shadows, the sky shader, a sky-based environment, bloom, colour grading and live sliders. Per-part robot materials and photo mode are next — see [`docs/GRAPHICS-PLAN.md`](docs/GRAPHICS-PLAN.md).
 - Limelight/odometry auto-aim is not simulated; that logic lives inside the game's compiled physics.

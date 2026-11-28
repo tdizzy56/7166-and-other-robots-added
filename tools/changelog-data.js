@@ -1,8 +1,13 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.1',
+    version: '0.8.2',
     entries: [
+      { v: '0.8.2', t: 'SPIKE (293) out of beta', items: [
+        'SPIKE (293) is out of beta and on by default in the mod menu',
+        'Shots clear the net at every heading and land in the hub (about 94% from 3 m)',
+        'Faster drive (4.6 m/s), 22 bps intake with no stuck balls, 6 bps fire, 83% shoot-on-move'
+      ] },
       { v: '0.8.1', t: 'Live graphics, bloom & changelog', items: [
         'Sky-based environment reflections and cool blue shadows when Graphics is on',
         'Bloom and colour grading post pass (warmth, saturation, contrast, vignette)',

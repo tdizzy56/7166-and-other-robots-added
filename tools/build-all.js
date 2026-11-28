@@ -2,7 +2,7 @@
 // One command for the whole extension build.
 //   node tools/build-all.js                      local build with every robot (load mods/extension unpacked)
 //   node tools/build-all.js --release 0.5.1      release build: writes dist/patches.json and packs nix-extension.zip + extension.crx
-//   add --no293 to leave SPIKE (293) out (the published releases do this for now)
+//   add --no293 to leave SPIKE (293) out (releases include it since v0.8.2)
 // Steps: recolour the 293 model, patch the game files (mod-build), build the extension (build-diff-extension), and for a release pack it.
 const { execFileSync } = require('child_process'), path = require('path');
 const args = process.argv.slice(2), has = f => args.includes(f), ri = args.indexOf('--release'), version = ri >= 0 ? args[ri + 1] : null;
