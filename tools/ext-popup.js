@@ -2,6 +2,72 @@
   // SPIKE (293) is in beta: off until the user turns it on
   var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: false, mods: true }, $ = function (id) { return document.getElementById(id); };
   var GKEY = 'nixGfx', GPRESETS = window.__nixGfxPresets || {};   // tools/gfx-presets.js
+  var CHANGELOG = [
+    { v: '0.8.1', t: 'Live graphics, bloom & changelog', items: [
+      'Sky-based environment reflections and cool blue shadows when Graphics is on',
+      'Bloom and colour grading post pass (warmth, saturation, contrast, vignette)',
+      'Live sliders in the mod menu and in Settings > Display (no reload needed)',
+      'Custom look, Reset button, and clickable version changelog in the mod menu'
+    ] },
+    { v: '0.8.0', t: 'Optional graphics overhaul', items: [
+      'Graphics section in the mod menu with Golden hour and Daylight looks (off by default)',
+      'Warm low sun, field-fitted shadows, and sky-gradient + sun-disc shader'
+    ] },
+    { v: '0.7.0', t: 'Bots in singleplayer', items: [
+      'BOTS panel on the setup screen for up to 2 AI teammates and 3 opponents',
+      'Driven by the FRSim learning bot by tdizzy56 (with permission); result guard active',
+      'Status pill also reports physics worker patches'
+    ] },
+    { v: '0.6.0', t: 'GitHub models & auto-updating rules', items: [
+      'Robot models download from GitHub on first use and cache (~0.2 MB extension)',
+      'Auto-updating patch rules and new M logo in the menu, icon, and site navbar'
+    ] },
+    { v: '0.5.2', t: 'Worker path fix', items: [
+      'Kept relative loader paths in the blob physics worker so matches start reliably'
+    ] },
+    { v: '0.5.1', t: 'Worker patching & SPIKE beta', items: [
+      'Physics worker auto-patched; SPIKE (293) beta included (off by default)',
+      'Redesigned mod menu'
+    ] },
+    { v: '0.5.0', t: 'Shape-based auto-patching', items: [
+      'Hooks Turbopack and matches edits by shape across small game updates'
+    ] },
+    { v: '0.4.2', t: 'Game build 4ed1b885', items: [
+      'Updated patch anchors for the 2026-11-27 game update'
+    ] },
+    { v: '0.4.1', t: 'Bruiser tuning', items: [
+      'Bruiser (484) intake set to 30 bps and shooting to 7 bps'
+    ] },
+    { v: '0.4.0', t: 'Mod menu & status badge', items: [
+      'Toolbar mod menu, site status pill, and leaderboard result guard'
+    ] },
+    { v: '0.3.0', t: 'Bruiser (484)', items: [
+      'Added Roboforce 484 Bruiser from team CAD'
+    ] },
+    { v: '0.2.0', t: 'Phoenix (10989)', items: [
+      'Initial extension adding BLAST Robotics 10989 Phoenix'
+    ] }
+  ];
+  function renderChangelog(curVer) {
+    var list = $('loglist'); list.textContent = '';
+    CHANGELOG.forEach(function (entry) {
+      var card = document.createElement('div'), top = document.createElement('div'), num = document.createElement('span'), title = document.createElement('span'), ul = document.createElement('ul');
+      card.className = 'log-ver' + (entry.v === curVer ? ' cur' : '');
+      top.className = 'lv-top'; num.className = 'lv-num'; num.textContent = 'v' + entry.v;
+      title.className = 'lv-title'; title.textContent = entry.t;
+      top.appendChild(num); top.appendChild(title); card.appendChild(top);
+      ul.className = 'lv-items';
+      entry.items.forEach(function (txt) { var li = document.createElement('li'); li.textContent = txt; ul.appendChild(li); });
+      card.appendChild(ul); list.appendChild(card);
+    });
+  }
+  function toggleChangelog(force) {
+    var open = force !== undefined ? !!force : !document.body.classList.contains('log-open');
+    document.body.classList.toggle('log-open', open);
+    $('ver').classList.toggle('open', open);
+    $('ver').setAttribute('aria-expanded', open ? 'true' : 'false');
+    window.scrollTo(0, 0);
+  }
   var SITE = /^https:\/\/rebuilt\.frsim\.com\//, chrome_ = typeof chrome !== 'undefined' && chrome.storage ? chrome : null;
   function tab() { return new Promise(function (res) { chrome.tabs.query({ active: true, currentWindow: true }, function (t) { res(t && t[0]); }); }); }
   function load() { return new Promise(function (res) { chrome.storage.local.get([KEY, 'nixUpdate', GKEY], function (r) { res({ s: Object.assign({}, DEF, r && r[KEY]), up: r && r.nixUpdate, g: r && r[GKEY] }); }); }); }
@@ -25,7 +91,15 @@
     if (!d.children.length) d.innerHTML = '<div class="ln i"><b>--</b><span>No details yet.</span></div>';
   }
   async function init() {
-    var ver = chrome.runtime.getManifest().version; $('ver').textContent = 'v' + ver + ' / REBUILT';
+    var ver = chrome.runtime.getManifest().version;
+    var verEl = $('ver'), vtxt = document.createElement('span'), vchev = document.createElement('span');
+    vtxt.className = 'vtxt'; vtxt.textContent = 'v' + ver + ' / REBUILT';
+    vchev.className = 'vchev'; vchev.textContent = '▾';
+    verEl.textContent = ''; verEl.appendChild(vtxt); verEl.appendChild(vchev);
+    renderChangelog(ver);
+    verEl.onclick = function () { toggleChangelog(); };
+    $('logclose').onclick = function () { toggleChangelog(false); };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('log-open')) { e.preventDefault(); toggleChangelog(false); } });
     var L = await load(), s = L.s;
     if (L.up && L.up.tag && cmp(L.up.tag, ver) > 0) { var u = $('update'); u.textContent = L.up.tag + ' →'; u.href = L.up.url; u.style.display = 'inline-flex'; }
     ['badge', 'phoenix', 'bruiser', 'spike'].forEach(function (k) { $(k).checked = s[k] !== false; $(k).onchange = function () { s[k] = $(k).checked; save(s); changed(); dim(); }; });

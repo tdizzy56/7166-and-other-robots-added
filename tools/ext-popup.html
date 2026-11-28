@@ -16,7 +16,13 @@ header{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .mark{width:52px;background:#fff;color:#0c0c0d;display:grid;place-items:center;font:800 13px/1 var(--sans);letter-spacing:.04em;flex:none}
 .title{padding:11px 14px;flex:1;min-width:0}
 h1{font:800 17px/1 var(--sans);letter-spacing:.02em;text-transform:uppercase}
-.ver{font:500 11px/1 var(--mono);color:var(--mute);margin-top:6px;letter-spacing:.02em}
+.ver{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin-top:6px;font:500 11px/1 var(--mono);color:var(--mute);letter-spacing:.02em;text-transform:none;cursor:pointer;transition:color .15s}
+.ver:hover,.ver.open{background:none;color:var(--y)}
+.ver:active{transform:none}
+.ver .vtxt{border-bottom:1px dotted var(--faint);padding-bottom:1px;transition:border-color .15s}
+.ver:hover .vtxt,.ver.open .vtxt{border-color:var(--y)}
+.ver .vchev{display:inline-block;font-size:10px;line-height:1;transition:transform .2s var(--ease)}
+.ver.open .vchev{transform:rotate(180deg)}
 #update{display:none;align-items:center;padding:0 12px;background:var(--y);color:#0c0c0d;font:700 11px var(--mono);text-decoration:none;text-transform:uppercase;letter-spacing:.04em;border-left:1px solid var(--line);transition:background .15s}
 #update:hover{background:#fde047}
 main{padding:14px 14px 14px}
@@ -67,9 +73,30 @@ button{border:0;padding:12px 10px;font:700 12px var(--mono);text-transform:upper
 button.sec{background:var(--blk);color:var(--ink);border-left:1px solid var(--line)}
 button:hover{background:#fde047}button.sec:hover{background:var(--blk2)}button:active{transform:translateY(1px)}
 .foot{font:500 10px/1.4 var(--mono);color:var(--faint);margin-top:12px;text-transform:uppercase;letter-spacing:.06em}
+body.log-open main{display:none}
+#changelog{display:none;padding:14px}
+body.log-open #changelog{display:block;animation:rise .24s var(--ease) forwards}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.log-head span{font:700 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--faint)}
+.log-close{padding:5px 9px;font:700 10px/1 var(--mono);background:var(--blk);color:var(--ink);border:1px solid var(--line);letter-spacing:.08em}
+.log-close:hover{background:var(--blk2);border-color:var(--y);color:var(--y)}
+.log-ver{border:1px solid var(--line);background:var(--blk);margin-top:8px}
+.log-ver:first-child{margin-top:0}
+.log-ver.cur{border-color:var(--y)}
+.lv-top{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--blk2)}
+.lv-num{padding:3px 6px;font:700 11px/1 var(--mono);background:var(--blk);color:var(--ink);border:1px solid #3a3a40;flex:none}
+.log-ver.cur .lv-num{background:var(--y);color:#0c0c0d;border-color:var(--y)}
+.lv-title{font:700 12px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--ink);min-width:0}
+.lv-items{list-style:none;padding:8px 10px 9px;margin:0}
+.lv-items li{position:relative;padding-left:13px;font:500 11.5px/1.45 var(--sans);color:var(--mute);margin-top:4px}
+.lv-items li:first-child{margin-top:0}
+.lv-items li::before{content:"";position:absolute;left:0;top:6px;width:5px;height:5px;background:var(--faint)}
+.log-ver.cur .lv-items li::before{background:var(--y)}
+.log-gh{display:block;margin-top:10px;padding:9px 10px;border:1px solid var(--line);background:var(--blk);color:var(--mute);font:600 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;text-decoration:none;text-align:center;transition:color .15s,border-color .15s,background .15s}
+.log-gh:hover{background:var(--blk2);color:var(--y);border-color:var(--y)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.r{opacity:1}}
 </style></head><body>
-<header class="r" style="--i:0"><div class="mark"><svg style="width:28px;height:auto;fill:#0c0c0d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 318" role="img" aria-label="FRS Mods"><path d="M81 0L122 0C129 0 133 3 136 9L200 120L264 9C267 3 271 0 278 0L391 0C397 0 400 3 400 9L400 309C400 315 397 318 391 318L320 318C314 318 311 315 311 309L311 156L238 260C234 266 230 268 223 268L177 268C170 268 166 266 162 260L89 156L89 309C89 315 86 318 80 318L9 318C3 318 0 315 0 309L0 83C0 36 35 0 81 0Z" fill="currentColor"/><path d="M170 20L230 20C237 20 240 26 236 32L207 80C203 86 197 86 193 80L164 32C160 26 163 20 170 20Z" fill="#F91418"/></svg></div><div class="title"><h1>FRS Mods</h1><div class="ver" id="ver"></div></div><a id="update" target="_blank"></a></header>
+<header class="r" style="--i:0"><div class="mark"><svg style="width:28px;height:auto;fill:#0c0c0d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 318" role="img" aria-label="FRS Mods"><path d="M81 0L122 0C129 0 133 3 136 9L200 120L264 9C267 3 271 0 278 0L391 0C397 0 400 3 400 9L400 309C400 315 397 318 391 318L320 318C314 318 311 315 311 309L311 156L238 260C234 266 230 268 223 268L177 268C170 268 166 266 162 260L89 156L89 309C89 315 86 318 80 318L9 318C3 318 0 315 0 309L0 83C0 36 35 0 81 0Z" fill="currentColor"/><path d="M170 20L230 20C237 20 240 26 236 32L207 80C203 86 197 86 193 80L164 32C160 26 163 20 170 20Z" fill="#F91418"/></svg></div><div class="title"><h1>FRS Mods</h1><button type="button" class="ver" id="ver" aria-expanded="false" aria-controls="changelog" title="View changelog"></button></div><a id="update" target="_blank"></a></header>
 <main>
 <div class="status r" style="--i:1"><div id="status" class="warn"><span class="sq"></span><span id="stext">Checking</span><span class="chev">+</span></div><div id="detail"><div id="lines"></div></div></div>
 
@@ -111,4 +138,9 @@ button:hover{background:#fde047}button.sec:hover{background:var(--blk2)}button:a
 <div class="btns r" style="--i:10"><button id="reload">Reload page</button><button class="sec" id="open">Open FRS</button></div>
 <div class="foot r" style="--i:11">Don't submit scores with mod robots</div>
 </main>
+<section id="changelog" aria-label="Changelog">
+<div class="log-head"><span>Changelog</span><button type="button" class="log-close" id="logclose">Back</button></div>
+<div id="loglist"></div>
+<a class="log-gh" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases" target="_blank">All releases on GitHub →</a>
+</section>
 <script src="gfx-presets.js"></script><script src="popup.js"></script></body></html>

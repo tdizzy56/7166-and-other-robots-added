@@ -63,7 +63,7 @@ const rules = []; let id = 1, total = 0;
 const rule = (regex, file, types) => rules.push({ id: id++, priority: 1, action: { type: 'redirect', redirect: { extensionPath: '/files/' + file } }, condition: { regexFilter: regex, resourceTypes: types, requestDomains: ['rebuilt.frsim.com'] } });
 // load a chunk the way the browser does and return its module functions' sources
 const factories = text => { const box = { TURBOPACK: [] }; box.globalThis = box; vm.runInNewContext(text, box); const out = []; for (const c of box.TURBOPACK) for (const x of c) if (typeof x === 'function') out.push(x.toString()); return out; };
-const VERSION = process.env.EXT_VERSION || '0.8.0', sets = [];
+const VERSION = process.env.EXT_VERSION || '0.8.1', sets = [];
 for (const f of fs.readdirSync(PATCHED)) {
   const a = fs.readFileSync(path.join(SRC, f), 'utf8'), b = fs.readFileSync(path.join(PATCHED, f), 'utf8');
   const edits = contexted(a, diff(a, b));
