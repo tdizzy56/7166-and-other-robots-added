@@ -82,7 +82,7 @@ for (const f of fs.readdirSync(PATCHED)) {
 const build = JSON.parse(fs.readFileSync(path.join(root, 'cache', 'build.json'), 'utf8')).build;
 // model files, served to the page at /__nix/<name> by tools/ext-models.js. A release publishes them under content-hashed names in
 // dist/models (fetched from GitHub on first use and cached); a local build keeps them inside the extension.
-const SHELL = 1;            // bump when guard/hook/bridge change in a way older published rules can't work with
+const SHELL = +(process.env.EXT_SHELL || 1);            // bump when guard/hook/bridge change in a way older published rules can't work with
 const REPO_RAW = 'https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/';
 const MODEL_SRC = { 'robot.json': 'mods/preview/robot.json', 'robot.bin': 'mods/preview/robot.bin', 'robot-484.json': 'mods/preview-484/robot.json', 'robot-484.bin': 'mods/preview-484/robot.bin' };
 if (!process.env.NO293) Object.assign(MODEL_SRC, { 'robot-293.json': 'mods/preview-293/robot.json', 'robot-293.bin': 'mods/preview-293/robot.bin' });

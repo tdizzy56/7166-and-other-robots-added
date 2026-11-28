@@ -1,14 +1,17 @@
 // Runs in the extension's isolated world: copies the mod menu's settings into an attribute on <html> so the page-side guard (MAIN world) can read them.
 // The site re-renders its root element and can drop foreign attributes, so the attribute is put back every second.
 (function () {
-  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: false }   // SPIKE (293) is in beta: off until turned on in the mod menu, cur = DEF;
-  function apply(s) { if (s) cur = Object.assign({}, DEF, s); try { var h = document.documentElement, v = JSON.stringify(cur); if (h.getAttribute('data-nix-settings') !== v) h.setAttribute('data-nix-settings', v); h.setAttribute('data-nix-ext-id', chrome.runtime.id); } catch (e) { } try { localStorage.setItem('nixModsOff', cur.mods === false ? '1' : '0'); } catch (e) { } }   // read by the guard before the game's code loads (applies after a reload)
-  apply(DEF);
+  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: true }, cur = null;   // SPIKE (293) is on by default (turn it off in the mod menu)
+  // settings are published only once the saved ones are read (cur stays null until then), so a saved "SPIKE off" never shows SPIKE briefly
+  function apply(s) { if (s) cur = Object.assign({}, DEF, s); try { var h = document.documentElement; h.setAttribute('data-nix-ext-id', chrome.runtime.id); if (cur) { var v = JSON.stringify(cur); if (h.getAttribute('data-nix-settings') !== v) h.setAttribute('data-nix-settings', v); } } catch (e) { } try { if (cur) localStorage.setItem('nixModsOff', cur.mods === false ? '1' : '0'); } catch (e) { } }   // read by the guard before the game loads
+  // one-time migration (v2): SPIKE was off by default in beta, so a saved spike:false from before is the old default, not a choice; later opt-outs are kept
+  function migrate(s) { if (s && !(s.v >= 2)) { if (s.spike === false) s.spike = true; s.v = 2; var o = {}; o[KEY] = s; try { chrome.storage.local.set(o); } catch (e) { } } return s; }
+  apply();
   try {
-    chrome.storage.local.get(KEY, function (r) { apply(r && r[KEY]); });
+    chrome.storage.local.get(KEY, function (r) { apply(migrate(r && r[KEY]) || DEF); });
     chrome.storage.onChanged.addListener(function (c, area) { if (area === 'local' && c[KEY]) apply(c[KEY].newValue); });
-  } catch (e) { }
-  setInterval(apply, 1000);
+  } catch (e) { apply(DEF); }
+  setInterval(function () { apply(); }, 1000);   // re-apply the current settings (the site can drop the attribute); never pass the timer's arguments
 })();
 
 // ---- graphics settings (data-nix-gfx, read by tools/ext-gfx.js in the page) ----

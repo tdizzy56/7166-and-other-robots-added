@@ -7,13 +7,13 @@
   "region": "Pennington, NJ",
   "drive": {
     "feel": {
-      "maxSpeed": 3.7,
-      "turnRate": 4.71
+      "maxSpeed": 4.6,
+      "turnRate": 10.5
     },
     "wheelRadius": 0.04953,
-    "driveRatio": 8.142857,
+    "driveRatio": 6.75,
     "steerRatio": 12.8,
-    "_note": "TunerConstants: kSpeedAt12Volts 3.70 m/s, wheel radius 1.95 in, drive 8.14:1, steer 12.8:1 (MK4 L1-ish)"
+    "_note": "Raised by request (it drove slow): MK4 L2 gearing 6.75:1, 4.6 m/s, turn rate 10.5 like the game's other robots. 293's code: 3.70 m/s, 8.14:1, 0.75 rot/s (4.71 rad/s)."
   },
   "turret": {
     "cruise": 6,
@@ -38,23 +38,27 @@
   "rpmTolerance": 360,
   "net": {
     "roof": 0.5461,
-    "expand": 0.15
+    "expand": 0.0,
+    "turretHole": 0.24
   },
   "notes": {
     "mass": "125 lb (user); PathPlanner settings.json says 74.1 kg",
     "capacity": "45 balls with the net down, more with it expanded (user)",
-    "net": "roof at the base robot height (lower blocked the shot path); can rise 0.15 m",
+    "net": "roof at the base robot height (lower blocked the shot path); a 0.48 m square hole over the corner turret and no rise, so shots never touch the net",
     "turret": "faster than the code (150 deg/s) by request",
-    "drive": "TunerConstants: 3.70 m/s, 0.75 rot/s (4.71 rad/s), no slew limit in teleop; shoot-on-move always on",
-    "shooter": "physics uses the start-of-day axle (behind the pivot): the only placement that keeps full shot power",
-    "spread": "misses come from speed/aim spread (the old input gate made the flywheel and hood cycle)"
+    "drive": "4.6 m/s, turn 10.5, 6.75:1 (raised by request; the code's 3.70 m/s and 4.71 turn felt slow next to the game's robots)",
+    "shooter": "shooterAxle 'base': exit point at 1323's offset from the turret pivot (the game's shot tables are tuned to it); the mirrored CAD axle scored 0% beyond ~4.5 m",
+    "spread": "pitch 1, yaw 0.8 deg, speed 4% (was 2.5/2/12%: 3% accuracy at 3 m). Standstill test: 94% at 3 m, ~60% at 5.2 m",
+    "intake": "22 balls/s (raised from 12 by request; base 1323 is 55, Bruiser 30)",
+    "fireRate": "6 balls/s (by request)",
+    "shootOnMove": "83%: shoots while driving up to 83% of top speed (brain.maxShotSpeed), shown as 83% in the spec panel"
   },
-  "intakeRate": 12,
-  "fireRate": 8,
+  "intakeRate": 22,
+  "fireRate": 6,
   "spread": {
-    "pitchDeg": 2.5,
-    "yawDeg": 2,
-    "speedPct": 12
+    "pitchDeg": 1,
+    "yawDeg": 0.8,
+    "speedPct": 4
   },
   "intakeJump": {
     "entrySpeed": [
@@ -78,5 +82,7 @@
       "centre": 0.5
     }
   },
-  "shotSpeedScale": 1
+  "shotSpeedScale": 1,
+  "shooterAxle": "base",
+  "shootOnMovePct": 83
 }

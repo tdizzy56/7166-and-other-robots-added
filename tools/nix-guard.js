@@ -52,7 +52,7 @@
     if (!document.body) return;
     for (const el of document.querySelectorAll('button,[role=button],a,div,li')) {
       const x = el.innerText || ''; if (x.length > 160 || !/\b(10989|484|293)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE)/.test(x)) continue;
-      const robot = /10989/.test(x) ? 'phoenix' : /293/.test(x) ? 'spike' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false;
+      const robot = /10989/.test(x) ? 'phoenix' : /293/.test(x) ? 'spike' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
       if (el.dataset.nixHidden !== (hide ? '1' : '0')) { el.dataset.nixHidden = hide ? '1' : '0'; el.style.display = hide ? 'none' : ''; }
     }
   };
