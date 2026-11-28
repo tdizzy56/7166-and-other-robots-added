@@ -32,7 +32,10 @@
     // rendering
     toneMapping: 7,       // three.js: 0 none, 1 linear, 2 reinhard, 3 cineon, 4 ACES Filmic, 6 AgX, 7 Neutral
     exposure: 1.05,
-    envIntensity: 0.6,
+    envIntensity: 0.6,    // ground material's reflection strength
+    envGain: 3.0,         // brightness of the sky as a light source for the environment maps (a sky is dim next to the game's studio lights)
+    sceneEnv: 0.6,        // robots and props: strength of the sky environment (the game uses 0.3)
+    probe: 0.5,           // ambient light probe strength (the game uses 0.3)
     groundColor: '#97897a',
     groundRough: 0.5
   };
@@ -62,6 +65,47 @@
     try { G.dispatchEvent(new CustomEvent('nix-gfx', { detail: o })); } catch (e) { }
     return o;
   }
+  // ---- sky environment (phase 2) ----
+  // The game lights robots and the ground from a studio-style environment. With Graphics on, the patched game builds both of its
+  // environment maps (the general one and the one metals use) from this sky instead, so aluminium shows the sun glint and the ground
+  // and polycarbonate pick up the sky. __nixGfxEnvKey() changes whenever something the sky depends on changes (the game then rebuilds
+  // the maps); __nixGfxSky(three, boost) returns a scene holding the sky (boost scales the sun, higher for the metal map).
+  var SKY_VERT = 'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+  var SKY_FRAG = ['uniform vec3 top;uniform vec3 horizon;uniform vec3 ground;uniform vec3 sunColor;uniform vec3 sunDir;uniform float glow;uniform float boost;uniform float gain;varying vec3 vDir;',
+    'void main(){',
+    '  vec3 d=normalize(vDir);vec3 sd=normalize(sunDir);',
+    '  vec3 c=mix(horizon,top,smoothstep(0.0,0.45,max(d.y,0.0)));',
+    '  float s=max(dot(d,sd),0.0);',
+    '  c+=sunColor*(pow(s,1200.0)*3.0*boost+pow(s,16.0)*glow*0.6+pow(s,4.0)*0.12*boost);',
+    '  c=mix(c,horizon*1.06,pow(1.0-abs(d.y),7.0)*0.45);',
+    '  vec3 g=ground*(0.3+0.7*max(sd.y,0.0))*mix(vec3(1.0),sunColor,0.25);',
+    '  c=mix(c,g,smoothstep(0.0,-0.3,d.y));',
+    '  gl_FragColor=vec4(c*gain,1.0);',
+    '  #include <colorspace_fragment>',
+    '}'].join('\n');
+  function sunDirOf(g) {
+    var az = (g.azimuth == null ? 45 : g.azimuth) * Math.PI / 180, el = (g.sunElevDeg == null ? 4 : g.sunElevDeg) * Math.PI / 180;
+    return [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+  }
+  G.__nixGfxEnvKey = function () {
+    var g = G.__nixGfx || {};
+    if (!g.on) return 'off';
+    return JSON.stringify([g.skyTop, g.skyHorizon, g.groundColor, g.sunColor, g.azimuth, g.sunElevDeg, g.skyGlow, g.envGain]);
+  };
+  G.__nixGfxSky = function (y, boost) {
+    var g = G.__nixGfx || {}, d = sunDirOf(g), C = function (h) { return new y.Es(h); };
+    var geo = new y.Gu(50, 48, 24);
+    var mat = new y.Zg({
+      side: y.tw, depthWrite: false, fog: false,
+      uniforms: { top: { value: C(g.skyTop || '#2f5d99') }, horizon: { value: C(g.skyHorizon || '#ffc48a') }, ground: { value: C(g.groundColor || '#97897a') }, sunColor: { value: C(g.sunColor || '#ffb066') }, sunDir: { value: new y.cE(d[0], d[1], d[2]) }, glow: { value: g.skyGlow == null ? 0.8 : g.skyGlow }, boost: { value: boost }, gain: { value: g.envGain == null ? 3 : g.envGain } },
+      vertexShader: SKY_VERT, fragmentShader: SKY_FRAG
+    });
+    var scene = new y.P6();
+    scene.add(new y.kE(geo, mat));
+    scene.userData.nixDispose = function () { try { geo.dispose(); mat.dispose(); } catch (e) { } };
+    return scene;
+  };
+
   // dev / test API: __nixGfxSet({ on:true, ... }) merges a patch and stores it for the next load
   G.__nixGfxSet = function (patch) { return apply(merge(core(G.__nixGfx), patch), true); };
   G.__nixGfxPreset = function (name) {

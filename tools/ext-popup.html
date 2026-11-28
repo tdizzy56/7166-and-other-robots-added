@@ -48,6 +48,14 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .set div{font:700 13px var(--sans)}.set small{display:block;font:500 11px/1.3 var(--mono);color:var(--mute);margin-top:3px}
 select{appearance:none;background:var(--blk2);border:1px solid #3a3a40;color:var(--ink);font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:7px 9px;cursor:pointer;flex:none}
 select:hover{background:#242428}select:focus{outline:1px solid var(--y);outline-offset:1px}
+#gfxsliders{display:none}#gfxsliders.show{display:block}
+.sl{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:10px;padding:8px 12px 8px 14px;border-top:1px solid var(--line)}
+.sl span{font:600 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.sl output{font:600 11px var(--mono);text-align:right;color:var(--ink)}
+input[type=range]{appearance:none;width:100%;height:18px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:#2b2b30}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:18px;background:var(--y);margin-top:-7px;border:0}
+input[type=range]:hover::-webkit-slider-thumb{background:#fde047}
+.reset{width:100%;border:0;border-top:1px solid var(--line);background:var(--blk);color:var(--mute);font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:10px;cursor:pointer}.reset:hover{background:var(--blk2);color:var(--ink)}
 input[type=checkbox]{appearance:none;width:42px;height:22px;background:var(--blk2);border:1px solid #3a3a40;position:relative;cursor:pointer;flex:none;transition:background .22s var(--ease),border-color .22s}
 input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;background:var(--mute);transition:transform .25s var(--ease),background .22s}
 input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}input[type=checkbox]:checked::after{transform:translateX(20px);background:#0c0c0d}
@@ -82,7 +90,16 @@ button:hover{background:#fde047}button.sec:hover{background:var(--blk2)}button:a
 <h2 class="r" style="--i:8">Graphics</h2>
 <div class="sets r" style="--i:9">
 <div class="set"><div>Graphics overhaul<small>golden-hour sky and long shadows; off = vanilla</small></div><input type="checkbox" id="gfx"></div>
-<div class="set"><div>Look<small>applies on reload</small></div><select id="gfxpreset"><option value="golden">Golden hour</option><option value="daylight">Daylight</option></select></div>
+<div class="set"><div>Look<small>changes show live in a match</small></div><select id="gfxpreset"><option value="golden">Golden hour</option><option value="daylight">Daylight</option><option value="custom">Custom</option></select></div>
+<div id="gfxsliders">
+<div class="sl"><span>Sun direction</span><input type="range" id="sl-azimuth" min="0" max="355" step="5"><output id="ov-azimuth"></output></div>
+<div class="sl"><span>Sun height</span><input type="range" id="sl-sunElevDeg" min="2" max="70" step="1"><output id="ov-sunElevDeg"></output></div>
+<div class="sl"><span>Sun strength</span><input type="range" id="sl-sunIntensity" min="0.5" max="6" step="0.1"><output id="ov-sunIntensity"></output></div>
+<div class="sl"><span>Exposure</span><input type="range" id="sl-exposure" min="0.5" max="2" step="0.05"><output id="ov-exposure"></output></div>
+<div class="sl"><span>Sky light</span><input type="range" id="sl-envGain" min="0.5" max="8" step="0.5"><output id="ov-envGain"></output></div>
+<div class="sl"><span>Haze distance</span><input type="range" id="sl-fogFar" min="60" max="300" step="10"><output id="ov-fogFar"></output></div>
+<button class="reset" id="gfxreset">Reset to this look</button>
+</div>
 </div>
 
 <div id="hint"><div><p>Reload the page to apply</p></div></div>

@@ -161,6 +161,18 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   // 7. ground material and environment intensity
   rep('color:n1.i,roughness:n1.b,metalness:0,envMap:r,envMapIntensity:n1.L',
     `color:(${G}.on&&${G}.groundColor)||n1.i,roughness:${G}.on?(${G}.groundRough??n1.b):n1.b,metalness:0,envMap:r,envMapIntensity:${G}.on?(${G}.envIntensity??n1.L):n1.L`, 'ground material');
-  rep('.3*!r', `(${G}.on?(${G}.envIntensity??.55):.3)*!r`, 'environment intensity');
+  rep('.3*!r', `(${G}.on?(${G}.sceneEnv??.6):.3)*!r`, 'environment intensity');
+  // 8. phase 2: the environment maps come from our sky (tools/ext-gfx.js) instead of the game's studio scenes.
+  //    The game builds two maps once per renderer: `reflection` (everything except metals) and `metal`; metals take `shine` from material userData.
+  rep('function rc(){let e=(0,s.f)(e=>e.get),',
+    'function rc(){let __fx=(0,u.useReducer)(x=>x+1,0)[1];(0,u.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,s.f)(e=>e.get),',
+    'live updates: re-render the scene when a setting changes');
+  rep('if(ri&&ri.renderer===e)return ri;let t=new nY.f,n=new nZ.c(e),r=n.fromScene(t,.04).texture,a=(0,n3.f)(n).texture;n.dispose();let o=new nZ.P(32,{type:y.HN});new y.pg(.1,100,o).update(e,t);let i=nK.fromCubeRenderTarget(e,o).then(e=>e.sh).finally(()=>{o.dispose(),t.dispose()});return ri={renderer:e,reflection:r,metal:a,probe:i}',
+    'let K=globalThis.__nixGfxEnvKey?globalThis.__nixGfxEnvKey():"off";if(ri&&ri.renderer===e&&ri.key===K)return ri;let P=ri,t=new nY.f,n=new nZ.c(e),X=K!=="off",S1=X?globalThis.__nixGfxSky(y,2.2):null,S2=X?globalThis.__nixGfxSky(y,9):null,r=n.fromScene(X?S1:t,.04).texture,a=X?n.fromScene(S2,.03).texture:(0,n3.f)(n).texture;n.dispose();let o=new nZ.P(32,{type:y.HN});new y.pg(.1,100,o).update(e,X?S1:t);let i=nK.fromCubeRenderTarget(e,o).then(e=>e.sh).finally(()=>{o.dispose(),t.dispose(),S1&&S1.userData.nixDispose(),S2&&S2.userData.nixDispose()});return P&&P.renderer===e&&setTimeout(()=>{try{P.reflection.dispose(),P.metal.dispose()}catch(z){}},800),ri={renderer:e,reflection:r,metal:a,probe:i,key:K}',
+    'sky environment maps');
+  rep('let i=!0;return(c?c.probe:a.probe).then(', 'let i=!0;return a.fx||(a.fx=!0,__fx()),(c?c.probe:a.probe).then(', 'refresh the ground once the environment exists');
+  rep('n.intensity=r?0:c?n1.q:.3', `n.intensity=r?0:c?n1.q:(${G}.on?(${G}.probe??.5):.3)`, 'light probe intensity');
+  rep('()=>{i=!1,(0,n2.m)(null,null,0)}},[e,n,c,r]);', `()=>{i=!1,(0,n2.m)(null,null,0)}},[e,n,c,r,${G}.rev]);`, 'rebuild lighting when settings change');
+  rep('plainEnv:c?.reflection.texture??null', `plainEnv:c?.reflection.texture??(${G}.on&&ri?ri.reflection:null)`, 'ground reflects the sky');
   fs.writeFileSync(path.join(OUT, gf), t);
 }

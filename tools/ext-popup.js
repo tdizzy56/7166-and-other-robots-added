@@ -31,12 +31,38 @@
     ['badge', 'phoenix', 'bruiser', 'spike'].forEach(function (k) { $(k).checked = s[k] !== false; $(k).onchange = function () { s[k] = $(k).checked; save(s); changed(); dim(); }; });
     // graphics overhaul: on/off plus a named look (the values the page-side tools/ext-gfx.js reads)
     var g = Object.assign({ on: false, preset: 'golden' }, L.g || {});
-    $('gfx').checked = !!g.on; $('gfxpreset').value = g.preset || 'golden';
+    // sliders: [setting, display format]. Changes reach the page live (bridge -> page attribute -> tools/ext-gfx.js); a match picks them up without a reload.
+    var SL = { azimuth: function (v) { return v + '°'; }, sunElevDeg: function (v) { return v + '°'; }, sunIntensity: function (v) { return (+v).toFixed(1); }, exposure: function (v) { return (+v).toFixed(2); }, envGain: function (v) { return (+v).toFixed(1); }, fogFar: function (v) { return v + 'm'; } };
+    var SLDEF = { azimuth: 45, sunElevDeg: 4, sunIntensity: 2.6, exposure: 1.05, envGain: 3, fogFar: 140 };
+    function showSliders() {
+      $('gfxsliders').classList.toggle('show', !!g.on);
+      Object.keys(SL).forEach(function (k) { var v = g[k] != null ? g[k] : SLDEF[k]; $('sl-' + k).value = v; $('ov-' + k).textContent = SL[k](v); });
+    }
+    // the shadow light sits a little above the visible sun (the game's own design: 4 and 15 degrees); keep that relation when the sun moves
+    function shadowFor(sun) { return Math.min(75, +sun + Math.max(3, 11 - Math.max(0, sun - 30) * 0.8)); }
+    $('gfx').checked = !!g.on; $('gfxpreset').value = g.preset || 'golden'; showSliders();
     $('gfx').onchange = function () {
-      g = $('gfx').checked ? Object.assign({ on: true }, GPRESETS[$('gfxpreset').value]) : Object.assign({}, g, { on: false });
-      saveGfx(g); changed();
+      var p = $('gfxpreset').value;
+      g = $('gfx').checked ? Object.assign({}, p === 'custom' ? g : GPRESETS[p], { on: true, preset: p }) : Object.assign({}, g, { on: false });
+      saveGfx(g); showSliders();   // live: no reload needed
     };
-    $('gfxpreset').onchange = function () { g = Object.assign({}, GPRESETS[$('gfxpreset').value]); saveGfx(g); $('gfx').checked = true; changed(); };
+    $('gfxpreset').onchange = function () {
+      var p = $('gfxpreset').value;
+      g = p === 'custom' ? Object.assign({}, g, { on: true, preset: 'custom' }) : Object.assign({}, GPRESETS[p]);
+      saveGfx(g); $('gfx').checked = true; showSliders();
+    };
+    Object.keys(SL).forEach(function (k) {
+      $('sl-' + k).oninput = function () {
+        var v = +$('sl-' + k).value; $('ov-' + k).textContent = SL[k](v);
+        g = Object.assign({}, g, { on: true, preset: 'custom' }); g[k] = v;
+        if (k === 'sunElevDeg') g.shadowElevDeg = shadowFor(v);
+        $('gfxpreset').value = 'custom'; $('gfx').checked = true; saveGfx(g);
+      };
+    });
+    $('gfxreset').onclick = function () {
+      var base = GPRESETS[g.preset === 'custom' ? 'golden' : g.preset] || GPRESETS.golden;
+      g = Object.assign({}, base); saveGfx(g); $('gfxpreset').value = g.preset; showSliders();
+    };
     var en = await chrome.declarativeNetRequest.getEnabledRulesets(); $('master').checked = s.mods !== false && en.indexOf('nix') >= 0;
     $('master').onchange = async function () { s.mods = $('master').checked; save(s); await chrome.declarativeNetRequest.updateEnabledRulesets(s.mods ? { enableRulesetIds: ['nix'] } : { disableRulesetIds: ['nix'] }); changed(); dim(); };
     dim();

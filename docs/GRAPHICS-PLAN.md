@@ -6,7 +6,11 @@ Labels: **read** = seen in the game's code; **assumed** = not verified yet.
 
 ---
 
-## 0. Status (2026-11-28): phase 0 done, first half of phase 1 in
+## 0. Status (2026-11-28): phases 0 and 2 done, phase 1 sliders done, phase 6 menu sliders done
+
+Phase 2 and the sliders (added after the paragraph below): when Graphics is on, the game's two environment maps (the general one and the one metals use) are built from our sky (`tools/ext-gfx.js`: `__nixGfxSky`, `__nixGfxEnvKey`) instead of its studio scenes; a gain (`envGain`) makes the sky bright enough as a light source (a plain sky is dim in linear light, and without the gain the floor and robots went muddy). The cinematic ground now gets the same environment, and the light probe uses the sky too. Settings changes re-render the scene live (`nix-gfx` event and a settings revision in the scene's effect dependencies); the sky environment rebuilds when something it depends on changes. The menu has sliders for sun direction and height (the shadow light follows the sun with the game's 4/15 degree relation), sun strength, exposure, sky light and haze distance, a Custom look, and Reset. Measured: the match still runs at the 144 fps display cap with the golden look. Not done: bloom/grade, contact shadows, per-part robot materials, photo mode, video export.
+
+### Earlier status (phase 0)
 
 The cinematic path is switched on by the mod and looks like the reveal videos' lighting (low warm sun, shadows across the
 whole field, a real sky gradient). It ships behind a **Graphics** switch in the mod menu with two looks, Golden hour and

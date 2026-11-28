@@ -146,6 +146,9 @@ node tools/gfx-shot.js --preset golden          # graphics shots + frame times -
 node tools/probe-roster.js                      # roster contents and mod errors
 node tools/test-293.js SPIKE 293                # picks the team, starts a match, drives/shoots, prints status
 node tools/fetch-live.js                        # re-download the live game chunks to site-js-live/ (after a game update)
+node tools/gfx-shot.js --preset golden|daylight|off   # graphics screenshots from fixed cameras + frame times -> results/gfx/<preset>/
+node tools/png-to-webp.js in.png out.webp [--strip ...]    # README screenshots (headless Edge, no packages)
+MENU_GFX=1 node tools/check-menu.js             # menu screenshot with Graphics on (shows the sliders)
 ```
 Release: build with `--release`, commit (`dist/` included), push, then `gh release create vX mods/nix-extension.zip mods/extension.crx --title ... --notes ...`, then rebuild dev (`build-all.js`) so local testing matches. **Only push or release when the owner of the project says so.**
 

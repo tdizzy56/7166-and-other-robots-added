@@ -17,7 +17,9 @@ async function cdp(wsUrl) { const ws = new WebSocket(wsUrl); await new Promise(r
   const U = await cdp(nt.webSocketDebuggerUrl);
   console.log('POPUP  ', await U.ev("JSON.stringify({status:document.getElementById('status').textContent,master:document.getElementById('master').checked,phoenix:document.getElementById('phoenix').checked,bruiser:document.getElementById('bruiser').checked,badge:document.getElementById('badge').checked})"));
   console.log('FONTS  ', await U.ev("document.fonts.ready.then(function(){return JSON.stringify([].slice.call(document.fonts).map(function(f){return f.family+' '+f.weight+':'+f.status}))})"));
-  await U.call('Emulation.setDeviceMetricsOverride', { width: 356, height: 760, deviceScaleFactor: 2, mobile: false }); await sleep(600);
+  // MENU_GFX=1 turns Graphics on first so the screenshot shows the sliders (README picture)
+  if (process.env.MENU_GFX) { await U.ev("(function(){var c=document.getElementById('gfx');if(!c.checked)c.click();var s=document.getElementById('sl-sunElevDeg');return !!s})()"); await sleep(500); }
+  await U.call('Emulation.setDeviceMetricsOverride', { width: 356, height: process.env.MENU_GFX ? 1040 : 760, deviceScaleFactor: 2, mobile: false }); await sleep(700);
   fs.mkdirSync(path.join(__dirname, '..', 'results'), { recursive: true }); const shot = await U.call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(__dirname, '..', 'results', 'popup.png'), Buffer.from(shot.data, 'base64')); console.log('SHOT    results/popup.png');
   await U.ev("(function(){var c=document.getElementById('phoenix');c.checked=false;c.dispatchEvent(new Event('change'));return 1})()"); await sleep(1500);
   console.log('PAGE after switching Phoenix off:', await P.ev("document.documentElement.getAttribute('data-nix-settings')"));
