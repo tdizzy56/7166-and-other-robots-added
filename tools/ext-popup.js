@@ -2,52 +2,7 @@
   // SPIKE (293) is in beta: off until the user turns it on
   var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: false, mods: true }, $ = function (id) { return document.getElementById(id); };
   var GKEY = 'nixGfx', GPRESETS = window.__nixGfxPresets || {};   // tools/gfx-presets.js
-  var CHANGELOG = [
-    { v: '0.8.1', t: 'Live graphics, bloom & changelog', items: [
-      'Sky-based environment reflections and cool blue shadows when Graphics is on',
-      'Bloom and colour grading post pass (warmth, saturation, contrast, vignette)',
-      'Live sliders in the mod menu and in Settings > Display (no reload needed)',
-      'Custom look, Reset button, and clickable version changelog in the mod menu'
-    ] },
-    { v: '0.8.0', t: 'Optional graphics overhaul', items: [
-      'Graphics section in the mod menu with Golden hour and Daylight looks (off by default)',
-      'Warm low sun, field-fitted shadows, and sky-gradient + sun-disc shader'
-    ] },
-    { v: '0.7.0', t: 'Bots in singleplayer', items: [
-      'BOTS panel on the setup screen for up to 2 AI teammates and 3 opponents',
-      'Driven by the FRSim learning bot by tdizzy56 (with permission); result guard active',
-      'Status pill also reports physics worker patches'
-    ] },
-    { v: '0.6.0', t: 'GitHub models & auto-updating rules', items: [
-      'Robot models download from GitHub on first use and cache (~0.2 MB extension)',
-      'Auto-updating patch rules and new M logo in the menu, icon, and site navbar'
-    ] },
-    { v: '0.5.2', t: 'Worker path fix', items: [
-      'Kept relative loader paths in the blob physics worker so matches start reliably'
-    ] },
-    { v: '0.5.1', t: 'Worker patching & SPIKE beta', items: [
-      'Physics worker auto-patched; SPIKE (293) beta included (off by default)',
-      'Redesigned mod menu'
-    ] },
-    { v: '0.5.0', t: 'Shape-based auto-patching', items: [
-      'Hooks Turbopack and matches edits by shape across small game updates'
-    ] },
-    { v: '0.4.2', t: 'Game build 4ed1b885', items: [
-      'Updated patch anchors for the 2026-11-27 game update'
-    ] },
-    { v: '0.4.1', t: 'Bruiser tuning', items: [
-      'Bruiser (484) intake set to 30 bps and shooting to 7 bps'
-    ] },
-    { v: '0.4.0', t: 'Mod menu & status badge', items: [
-      'Toolbar mod menu, site status pill, and leaderboard result guard'
-    ] },
-    { v: '0.3.0', t: 'Bruiser (484)', items: [
-      'Added Roboforce 484 Bruiser from team CAD'
-    ] },
-    { v: '0.2.0', t: 'Phoenix (10989)', items: [
-      'Initial extension adding BLAST Robotics 10989 Phoenix'
-    ] }
-  ];
+  var CHANGELOG = (window.__nixChangelog && window.__nixChangelog.entries) || [];
   function renderChangelog(curVer) {
     var list = $('loglist'); list.textContent = '';
     CHANGELOG.forEach(function (entry) {
@@ -61,74 +16,12 @@
       card.appendChild(ul); list.appendChild(card);
     });
   }
-  var activeTab = null;
-  function syncPageChangelog(open, curVer) {
-    if (!activeTab || !SITE.test(activeTab.url || '')) return;
-    chrome.scripting.executeScript({
-      target: { tabId: activeTab.id },
-      args: [open, curVer, CHANGELOG],
-      func: function (show, cur, entries) {
-        var ID = 'nix-changelog-modal', old = document.getElementById(ID);
-        if (!show) { if (old) old.remove(); return; }
-        if (old) old.remove();
-        var wrap = document.createElement('div');
-        wrap.id = ID;
-        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:NixArchivo,"Segoe UI",system-ui,sans-serif';
-        var box = document.createElement('div');
-        box.style.cssText = 'width:min(480px,100%);max-height:82vh;display:flex;flex-direction:column;background:#0c0c0d;color:#f2f2f0;border:1px solid #28282c;box-shadow:0 20px 60px rgba(0,0,0,.75)';
-        var head = document.createElement('div');
-        head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #28282c;background:#151517';
-        var title = document.createElement('div');
-        title.style.cssText = 'font:800 13px/1 NixArchivo,"Segoe UI",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em';
-        title.textContent = 'FRS Mods — Changelog';
-        var closeBtn = document.createElement('button');
-        closeBtn.type = 'button';
-        closeBtn.textContent = 'Close';
-        closeBtn.style.cssText = 'background:#1c1c1f;color:#f2f2f0;border:1px solid #3a3a40;padding:5px 10px;font:700 11px/1 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;cursor:pointer';
-        head.appendChild(title); head.appendChild(closeBtn); box.appendChild(head);
-        var list = document.createElement('div');
-        list.style.cssText = 'overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px';
-        entries.forEach(function (entry) {
-          var isCur = entry.v === cur;
-          var card = document.createElement('div');
-          card.style.cssText = 'border:1px solid ' + (isCur ? '#facc15' : '#28282c') + ';background:#151517';
-          var top = document.createElement('div');
-          top.style.cssText = 'display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid #28282c;background:#1c1c1f';
-          var num = document.createElement('span');
-          num.style.cssText = 'padding:3px 6px;font:700 11px/1 ui-monospace,Consolas,monospace;' + (isCur ? 'background:#facc15;color:#0c0c0d;border:1px solid #facc15' : 'background:#151517;color:#f2f2f0;border:1px solid #3a3a40');
-          num.textContent = 'v' + entry.v;
-          var t = document.createElement('span');
-          t.style.cssText = 'font:700 12px/1.2 NixArchivo,"Segoe UI",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.03em';
-          t.textContent = entry.t;
-          top.appendChild(num); top.appendChild(t); card.appendChild(top);
-          var ul = document.createElement('ul');
-          ul.style.cssText = 'list-style:none;padding:8px 10px 9px;margin:0';
-          entry.items.forEach(function (txt, idx) {
-            var li = document.createElement('li');
-            li.style.cssText = 'position:relative;padding-left:13px;font:500 12px/1.45 NixArchivo,"Segoe UI",system-ui,sans-serif;color:#8a8a90;' + (idx ? 'margin-top:4px' : '');
-            var sq = document.createElement('span');
-            sq.style.cssText = 'position:absolute;left:0;top:6px;width:5px;height:5px;background:' + (isCur ? '#facc15' : '#55555b');
-            li.appendChild(sq); li.appendChild(document.createTextNode(txt)); ul.appendChild(li);
-          });
-          card.appendChild(ul); list.appendChild(card);
-        });
-        box.appendChild(list); wrap.appendChild(box);
-        function dismiss() { wrap.remove(); document.removeEventListener('keydown', onKey); }
-        function onKey(e) { if (e.key === 'Escape') dismiss(); }
-        closeBtn.onclick = dismiss;
-        wrap.onclick = function (e) { if (e.target === wrap) dismiss(); };
-        document.addEventListener('keydown', onKey);
-        document.documentElement.appendChild(wrap);
-      }
-    }).catch(function () { });
-  }
-  function toggleChangelog(force, curVer) {
+  function toggleChangelog(force) {
     var open = force !== undefined ? !!force : !document.body.classList.contains('log-open');
     document.body.classList.toggle('log-open', open);
     $('ver').classList.toggle('open', open);
     $('ver').setAttribute('aria-expanded', open ? 'true' : 'false');
     window.scrollTo(0, 0);
-    syncPageChangelog(open, curVer || chrome.runtime.getManifest().version);
   }
   var SITE = /^https:\/\/rebuilt\.frsim\.com\//, chrome_ = typeof chrome !== 'undefined' && chrome.storage ? chrome : null;
   function tab() { return new Promise(function (res) { chrome.tabs.query({ active: true, currentWindow: true }, function (t) { res(t && t[0]); }); }); }

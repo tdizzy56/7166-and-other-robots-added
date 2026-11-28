@@ -1,0 +1,54 @@
+// Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
+(function (root) {
+  var C = {
+    version: '0.8.1',
+    entries: [
+      { v: '0.8.1', t: 'Live graphics, bloom & changelog', items: [
+        'Sky-based environment reflections and cool blue shadows when Graphics is on',
+        'Bloom and colour grading post pass (warmth, saturation, contrast, vignette)',
+        'Live sliders in the mod menu and in Settings > Display (no reload needed)',
+        'Custom look, Reset button, and clickable version changelog in the mod menu & game'
+      ] },
+      { v: '0.8.0', t: 'Optional graphics overhaul', items: [
+        'Graphics section in the mod menu with Golden hour and Daylight looks (off by default)',
+        'Warm low sun, field-fitted shadows, and sky-gradient + sun-disc shader'
+      ] },
+      { v: '0.7.0', t: 'Bots in singleplayer', items: [
+        'BOTS panel on the setup screen for up to 2 AI teammates and 3 opponents',
+        'Driven by the FRSim learning bot by tdizzy56 (with permission); result guard active',
+        'Status pill also reports physics worker patches'
+      ] },
+      { v: '0.6.0', t: 'GitHub models & auto-updating rules', items: [
+        'Robot models download from GitHub on first use and cache (~0.2 MB extension)',
+        'Auto-updating patch rules and new M logo in the menu, icon, and site navbar'
+      ] },
+      { v: '0.5.2', t: 'Worker path fix', items: [
+        'Kept relative loader paths in the blob physics worker so matches start reliably'
+      ] },
+      { v: '0.5.1', t: 'Worker patching & SPIKE beta', items: [
+        'Physics worker auto-patched; SPIKE (293) beta included (off by default)',
+        'Redesigned mod menu'
+      ] },
+      { v: '0.5.0', t: 'Shape-based auto-patching', items: [
+        'Hooks Turbopack and matches edits by shape across small game updates'
+      ] },
+      { v: '0.4.2', t: 'Game build 4ed1b885', items: [
+        'Updated patch anchors for the 2026-11-27 game update'
+      ] },
+      { v: '0.4.1', t: 'Bruiser tuning', items: [
+        'Bruiser (484) intake set to 30 bps and shooting to 7 bps'
+      ] },
+      { v: '0.4.0', t: 'Mod menu & status badge', items: [
+        'Toolbar mod menu, site status pill, and leaderboard result guard'
+      ] },
+      { v: '0.3.0', t: 'Bruiser (484)', items: [
+        'Added Roboforce 484 Bruiser from team CAD'
+      ] },
+      { v: '0.2.0', t: 'Phoenix (10989)', items: [
+        'Initial extension adding BLAST Robotics 10989 Phoenix'
+      ] }
+    ]
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = C;
+  else root.__nixChangelog = C;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
