@@ -74,6 +74,7 @@
     G.__nixGfx = o;
     if (persist) { try { localStorage.setItem('nixGfx', JSON.stringify(core(o))); } catch (e) { } }
     try { G.dispatchEvent(new CustomEvent('nix-gfx', { detail: o })); } catch (e) { }
+    if (persist) { try { G.dispatchEvent(new CustomEvent('nix-gfx-save', { detail: JSON.stringify(core(o)) })); } catch (e) { } }   // bridge writes chrome.storage so the menu and the attribute agree
     return o;
   }
   // ---- sky environment (phase 2) ----

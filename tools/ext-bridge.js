@@ -22,6 +22,8 @@
       localStorage.setItem('nixGfx', v);
     } catch (e) { }
   }
+  // saves from the in-game Display settings panel
+  window.addEventListener('nix-gfx-save', function (e) { try { var o = {}; o[KEY] = JSON.parse(e.detail); chrome.storage.local.set(o); } catch (x) { } });
   try {
     chrome.storage.local.get(KEY, function (r) { put(r && r[KEY]); });
     chrome.storage.onChanged.addListener(function (c, area) { if (area === 'local' && c[KEY]) put(c[KEY].newValue); });
