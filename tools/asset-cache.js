@@ -42,6 +42,9 @@ async function fillOne(u, headers) {
   inflight.set(u, p); return p;
 }
 const headersFor = (type, extra = []) => [{ name: 'content-type', value: type }, { name: 'cache-control', value: 'no-store' }, { name: 'access-control-allow-origin', value: '*' }].concat(extra);
+// a chunk served here is already patched on disk, so the in-page hook finds no anchors and would report it "not found".
+// stamp it into __nixMods.chunks as the chunk runs so the status badge counts it (the real extension patches live and records itself).
+const served = name => ';globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]};globalThis.__nixMods.chunks[' + JSON.stringify(name) + ']="patched (served)";\n';
 
 async function attach(send, addHandler, sessionId) {
   await send('Fetch.enable', { patterns: PATTERNS.map(urlPattern => ({ urlPattern, requestStage: 'Request' })) }, sessionId);
@@ -59,8 +62,8 @@ async function attach(send, addHandler, sessionId) {
       // the custom robot's model data (built by tools/robot-build.js) is served from mods/preview under /__nix/
       if (!process.env.NOPATCH && p.pathname.startsWith('/__nix/')) { const bn = path.basename(p.pathname), mt = /^robot-(484|293)\.(json|bin)$/.exec(bn), nf = mt ? path.join(__dirname, '..', 'mods', 'preview-' + mt[1], bn.replace('robot-' + mt[1], 'robot')) : path.join(__dirname, '..', 'mods', 'preview', bn); if (/^robot(-484|-293)?\.(json|bin)$/.test(bn) && fs.existsSync(nf)) { S.faked++; return await fulfill(200, nf.endsWith('.json') ? 'application/json' : 'application/octet-stream', fs.readFileSync(nf)); } }
       // patched chunks (mods/patched/<name>.js, written by tools/mod-build.js) are served instead of the live file, local sessions only
-      if (process.env.NIX_STUB_DIR && p.pathname.startsWith('/_next/static/chunks/') && !/^(XHR|Fetch)$/.test(m.params.resourceType || '')) { const sf = path.join(process.env.NIX_STUB_DIR, path.basename(p.pathname)); if (fs.existsSync(sf)) { S.faked++; return await fulfill(200, 'application/javascript', fs.readFileSync(sf)); } }
-      if (!process.env.NOPATCH && !process.env.NIX_STUB_DIR && p.pathname.startsWith('/_next/static/chunks/')) { const pf = path.join(PATCHED, path.basename(p.pathname)); if (fs.existsSync(pf)) { S.faked++; return await fulfill(200, 'application/javascript', fs.readFileSync(pf)); } }
+      if (process.env.NIX_STUB_DIR && p.pathname.startsWith('/_next/static/chunks/') && !/^(XHR|Fetch)$/.test(m.params.resourceType || '')) { const sf = path.join(process.env.NIX_STUB_DIR, path.basename(p.pathname)); if (fs.existsSync(sf)) { S.faked++; return await fulfill(200, 'application/javascript', served(path.basename(p.pathname)) + fs.readFileSync(sf)); } }
+      if (!process.env.NOPATCH && !process.env.NIX_STUB_DIR && p.pathname.startsWith('/_next/static/chunks/')) { const pf = path.join(PATCHED, path.basename(p.pathname)); if (fs.existsSync(pf)) { S.faked++; return await fulfill(200, 'application/javascript', served(path.basename(p.pathname)) + fs.readFileSync(pf)); } }
       const key0 = ORIGIN + p.pathname + p.search;               // the query string stays part of the key (image optimiser sizes, etc.)
       let c = readCached(key0);
       if (c) { S.hit++; S.bytesFromCache += c.body.length; return await fulfill(200, c.m.type, c.body); }

@@ -62,7 +62,7 @@ async function launch(opts = {}) {
   const port = 9600 + Math.floor(Math.random() * 300), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuilt-'));
   // never let Chrome treat the window as hidden (a locked or covered screen would pause rendering, and the game's countdown with it)
   const FRESH = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling' + (opts.extension ? ',DisableLoadExtensionCommandLineSwitch' : '')];
-  const flags = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--window-size=' + (opts.size || '900,700')].concat(FRESH, opts.extension ? ['--load-extension=' + opts.extension, '--disable-extensions-except=' + opts.extension] : [], opts.flags || [], ['about:blank']);
+  const flags = ['--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run'].concat(opts.muteAudio === false ? [] : ['--mute-audio']).concat(['--window-size=' + (opts.size || '900,700')], FRESH, opts.extension ? ['--load-extension=' + opts.extension, '--disable-extensions-except=' + opts.extension] : [], opts.flags || [], ['about:blank']);
   // HEADLESS is the one central default: no window, no taskbar button, nothing on screen. Only FRC_HEADED=1 (a deliberate debugging choice in the
   // environment, never a script's own `headed: true`) opens real windows, and those are pushed off screen and not activated.
   // FRC_VISIBLE=1 (only for tools/demo.js, which the user asked for) opens one normal on-screen window so a person can play in it.

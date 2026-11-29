@@ -72,7 +72,8 @@
       ch.forEach(e => lines.push((/^patched/.test(e[1]) ? 'OK    ' : 'ERROR ') + e[0] + (/^patched/.test(e[1]) ? '' : ' - ' + e[1])));
       md.forEach(e => lines.push((e[1] === 'ok' ? 'OK    ' : 'ERROR ') + 'model ' + e[0] + (e[1] === 'ok' ? '' : ' - ' + e[1])));
       errs.forEach(e => lines.push('ERROR ' + e));
-      const miss = (S.expected || []).filter(n => !S.chunks[n]); if (miss.length && Date.now() - start > 12000) miss.forEach(n => { badC.push([n, 'not found: the game changed']); lines.push('ERROR ' + n + ' - not found: the game changed'); });
+      const opt = S.engineOptional || [], optOn = opt.some(n => S.chunks[n]);
+      const miss = (S.expected || []).filter(n => !S.chunks[n] && !(optOn && opt.indexOf(n) >= 0)); if (miss.length && Date.now() - start > 12000) miss.forEach(n => { badC.push([n, 'not found: the game changed']); lines.push('ERROR ' + n + ' - not found: the game changed'); });
       if (S.rules) lines.push('rules: ' + S.rules);
       let up = null; try { up = JSON.parse(document.documentElement.getAttribute('data-nix-update') || 'null'); } catch (e) { }
       if (up && up.tag) lines.push('UPDATE ' + up.tag + ' available: ' + up.url);

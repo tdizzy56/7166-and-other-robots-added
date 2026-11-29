@@ -97,23 +97,48 @@ function nixRange(t) {
   t = t.replace(find, () => 'function b(e){return ' + GN + '()[String(e)]??(e===10989?{speed:' + spec.shootLimit.speed + ',turn:' + spec.shootLimit.turn + '}:h)}'); t = nixRange(t); fs.writeFileSync(path.join(OUT, ib), t); console.log('patched: shooting limit for 10989 (' + ib + ')'); }
 console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 
+// ---- vanity bumpers: add 10989 (Phoenix), 484 (Bruiser) and 293 (SPIKE) to the vanity bumper table ----
+{ const vb = chunkWith('118:{cloth:"#f2f2ee"', 'vanity bumpers'); let t = fs.readFileSync(path.join(SRCDIR, vb), 'utf8');
+  const find = '118:{cloth:"#f2f2ee",ink:"#b89a4c"},';
+  if (t.split(find).length !== 2) throw new Error('vanity bumpers patch: expected 1 match, found ' + (t.split(find).length - 1));
+  t = t.replace(find, () => find + '10989:{cloth:"#151515"},484:{cloth:"#2563eb"},293:{cloth:"#1e4ec8"},');
+  fs.writeFileSync(path.join(OUT, vb), t); console.log('patched: vanity bumpers for 10989, 484 and 293 (' + vb + ')'); }
+
 // ---- bots in singleplayer ----
 // The match config for a solo match has one robot. The page (tools/ext-bots.js) adds `nixBots` [{team, alliance, start}] to the worker's prepare/create
 // messages and `nixBotIn` {robotId: input} to its input messages; these patches add those robots to the match and feed their inputs to the engine.
 {
-  const WK = chunkWith('function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'physics worker'), EN = chunkWith('...t.practice?{practice:t.practice}:{}}],seed:t.seed,auto:t.auto,event:t.event,solo:!0,hpThrows:t.hp', 'match engine'), ST = chunkWith('!0===t.troll,t.engine??null])', 'game store');
+  const WK = chunkWith('function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'physics worker'), ST = chunkWith('!0===t.troll,t.engine??null])', 'game store');
   const fix = (name, list) => { let t = fs.readFileSync(path.join(SRCDIR, name), 'utf8'); for (const [find, repl, what] of list) { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`bots patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => repl); console.log('patched:', what); } fs.writeFileSync(path.join(OUT, name), t); };
   const BOT = '...(t.nixBots||[]).map((b,k)=>({id:k+1,team:b.team,alliance:b.alliance,start:b.start,preload:8,local:!1}))';
   fix(WK, [
+    // NOTE: this FRS build dropped the robots array from the singleplayer create message (it now sends only `team`), and
+    // the wasm factory builds the match from that team alone, so bots cannot be injected with a string patch here yet.
+    // The input plumbing below is kept ready for when creation is added; it is inert without bots in the match.
     ['function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'function tz(t,e){if(t.nixBots&&t.nixBots.length){let b=[];for(let x of t.nixBots)try{b.push({...x,team:(0,s.teamByNumber)(x.team)})}catch(z){}t={...t,nixBots:b}}return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'bots: resolve bot teams in the worker'],
     ['case"input":ta=h.input,', 'case"input":ta=h.input,globalThis.__nixBotIn=h.nixBotIn||null,', 'bots: take the bots\' inputs from the page'],
     ['else i.log&&tn.set(i.robot,i.log.step(n)),h.step(tn),tx(i,h)', 'else i.log&&tn.set(i.robot,i.log.step(n)),(()=>{let b=globalThis.__nixBotIn;if(b)for(let k in b)tn.set(+k,b[k])})(),h.step(tn),tx(i,h)', 'bots: feed their inputs to each step']]);
-  fix(EN, [
-    ['...t.practice?{practice:t.practice}:{}}],seed:t.seed,auto:t.auto,event:t.event,solo:!0,hpThrows:t.hp', '...t.practice?{practice:t.practice}:{}},' + BOT + '],seed:t.seed,auto:t.auto,event:t.event,solo:!0,hpThrows:t.hp', 'bots: add them to the wasm match'],
-    ['...t.troll&&!t.freeplay&&!t.builderAuto&&e.troll?{troll:e.troll}:{}}],seed:t.seed', '...t.troll&&!t.freeplay&&!t.builderAuto&&e.troll?{troll:e.troll}:{}},' + BOT + '],seed:t.seed', 'bots: add them to the TS match']]);
   fix(ST, [
     ['!0===t.troll,t.engine??null])', '!0===t.troll,t.engine??null,t.nixBots??null])', 'bots: part of the prepared-match key'],
     ['shoved:[],near:[],halves:new Map};', 'shoved:[],near:[],halves:new Map};globalThis.__nixGame=e;', 'bots: expose the game store']]);
+}
+
+// ---- bots: add them to the match ----
+// This build builds the singleplayer robots array inside the wasm engine factory (module 57960, in the wasm-loader
+// chunks the worker importScripts) — iV(t,e) / the inline {robots:[{id:0,team:e,...}]} — not in the page message. Append
+// the bots to that array. t.nixBots has already been resolved to team objects by the worker's tz() patch above. There are
+// a few engine builds (simd / nosimd); patch every chunk that contains the builder.
+{
+  const ADD = ',...(t.nixBots||[]).map((b,k)=>({id:k+1,team:b.team,alliance:b.alliance,start:b.start,preload:8,local:!1}))';
+  const A = 'robots:[{id:0,team:e,alliance:t.alliance,start:t.start,preload:8,local:!0,...t.practice?{practice:t.practice}:{},...t.troll&&!t.freeplay&&!t.builderAuto&&e.troll?{troll:e.troll}:{}}]';
+  const B = 'robots:[{id:0,team:e,alliance:t.alliance,start:t.start,preload:8,local:!0,...i?{troll:!0}:{},...t.practice?{practice:t.practice}:{}}]';
+  let patched = 0;
+  for (const f of FILES) {
+    let t = fs.readFileSync(path.join(SRCDIR, f), 'utf8'); const orig = t;
+    for (const full of [A, B]) if (t.includes(full)) t = t.replace(full, () => full.slice(0, -1) + ADD + ']');
+    if (t !== orig) { fs.writeFileSync(path.join(OUT, f), t); patched++; console.log('patched: bots in the engine factory (' + f + ')'); }
+  }
+  if (!patched) throw new Error('bots: engine factory robots builder not found in any chunk');
 }
 
 // ---- graphics overhaul (docs/GRAPHICS-PLAN.md, phase 0/1) ----

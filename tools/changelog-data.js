@@ -1,8 +1,12 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.2',
+    version: '0.8.3',
     entries: [
+      { v: '0.8.3', t: 'Patched for the new game build', items: [
+        'Works with the latest FRSim update (roster, physics worker and bots patches re-anchored)',
+        'Vanity bumpers for 10989, 484 and 293'
+      ] },
       { v: '0.8.2', t: 'SPIKE (293) out of beta', items: [
         'SPIKE (293) is out of beta and on by default in the mod menu',
         'Shots clear the net at every heading and land in the hub (about 94% from 3 m)',
