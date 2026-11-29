@@ -78,8 +78,10 @@
       let up = null; try { up = JSON.parse(document.documentElement.getAttribute('data-nix-update') || 'null'); } catch (e) { }
       if (up && up.tag) lines.push('UPDATE ' + up.tag + ' available: ' + up.url);
       if (badC.length || badM.length || errs.length) {
-        const why = badC.length && /changed/.test(String(badC[0][1])) ? 'the game was updated' + (up && up.tag ? ', update ' + up.tag + ' available' : '') : 'see details';
-        return { k: 'bad', t: 'Mods error: ' + why, d: lines };
+        const changed = badC.length && /changed/.test(String(badC[0][1]));
+        // the game moved on and a newer mod release exists: that release is the fix, so lead with it
+        if (changed && up && up.tag) return { k: 'bad', t: 'Game updated: mod update ' + up.tag + ' available', d: lines };
+        return { k: 'bad', t: 'Mods error: ' + (changed ? 'the game was updated' : 'see details'), d: lines };
       }
       if (ch.length) return { k: up && up.tag ? 'warn' : 'ok', t: up && up.tag ? 'Mods loaded, update ' + up.tag + ' available' : 'Mods loaded successfully', d: lines };
       if (Date.now() - start > 8000) return { k: 'warn', t: 'Mods not active', d: ['The extension is on but none of the game files were patched.', 'Try reloading the page, or check chrome://extensions.'] };
