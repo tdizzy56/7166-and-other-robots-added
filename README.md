@@ -1,6 +1,6 @@
 > ## Download: Grapefruit (7166) + the 2026 FIM State Championship field winners
 >
-> **[⬇ Download the extension (zip)](https://github.com/tdizzy56/7166-and-other-robots-added/releases/latest/download/frs-mods-fim-field-winners.zip)**  ·  [all versions](https://github.com/tdizzy56/7166-and-other-robots-added/releases)
+> **[⬇ Download the extension (zip)](https://github.com/tdizzy56/7166-and-other-robots-added/raw/master/download/frs-mods-fim-field-winners.zip)**  ·  16 MB  ·  [download folder](download/)
 >
 > This copy of the mod adds team **7166 Red Thunder Robotics' Grapefruit** (from its CAD), the **10 other FIM State Championship field winners** (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280, built from their photos), and a **CAD button** on the setup screen that swaps any robot's look for a team's `.glb` CAD export.
 >
