@@ -25,9 +25,13 @@ const COMP = { 5120: [Int8Array, 1], 5121: [Uint8Array, 1], 5122: [Int16Array, 2
 function accessor(ai) { const a = g.accessors[ai], bv = g.bufferViews[a.bufferView], [T, sz] = COMP[a.componentType], nc = NC[a.type], stride = bv.byteStride || sz * nc, start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0), out = new T(a.count * nc);
   if (stride === sz * nc && start % sz === 0) out.set(new T(buf.buffer, buf.byteOffset + start, a.count * nc)); else if (stride === sz * nc) out.set(new T(buf.buffer.slice(buf.byteOffset + start, buf.byteOffset + start + a.count * nc * sz))); else for (let i = 0; i < a.count; i++) for (let c = 0; c < nc; c++) out[i * nc + c] = new T(buf.buffer.slice(buf.byteOffset + start + i * stride + c * sz, buf.byteOffset + start + i * stride + (c + 1) * sz))[0];
   return out; }
+// Team colour choice: every orange part in the CAD (frame rails, drum hubs, roller bits, brackets) is black on the robot.
+const hsv = c => { const [r, g2, b] = c, mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), d = mx - mn; let h = 0; if (d > 0) { if (mx === r) h = 60 * (((g2 - b) / d) % 6); else if (mx === g2) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g2) / d + 4); } if (h < 0) h += 360; return [h, mx ? d / mx : 0, mx]; };
+const isOrange = c => { const [h, s, v] = hsv(c); return h >= 12 && h <= 50 && s >= 0.6 && v >= 0.55; };
+const BLACK = [20, 20, 20];
 const meshCache = new Map();
 function meshData(mi) { let m = meshCache.get(mi); if (m) return m; m = g.meshes[mi].primitives.map(p => { const pos = accessor(p.attributes.POSITION), idx = p.indices != null ? accessor(p.indices) : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
-    const mt = p.material != null ? g.materials[p.material] : null, c = (mt && mt.pbrMetallicRoughness && mt.pbrMetallicRoughness.baseColorFactor) || [0.6, 0.6, 0.6, 1]; return { pos, idx, color: c.slice(0, 3).map(v => Math.round(v * 255)), alpha: c[3] }; }); meshCache.set(mi, m); return m; }
+    const mt = p.material != null ? g.materials[p.material] : null, c = (mt && mt.pbrMetallicRoughness && mt.pbrMetallicRoughness.baseColorFactor) || [0.6, 0.6, 0.6, 1]; return { pos, idx, color: isOrange(c) ? BLACK : c.slice(0, 3).map(v => Math.round(v * 255)), alpha: c[3] }; }); meshCache.set(mi, m); return m; }
 const groups = new Map(); const grp = name => { if (!groups.has(name)) groups.set(name, { name, pos: [], col: [], mat: [], pid: [], idx: [], nv: 0, box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], parts: 0 }); return groups.get(name); };
 const stats = { hw: 0, skipped: 0, parts: 0, src: 0, out: 0 };
 const partNames = [];

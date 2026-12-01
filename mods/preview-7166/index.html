@@ -47,7 +47,7 @@ const lut = new Float32Array(256); for (let i = 0; i < 256; i++) lut[i] = Math.p
 Promise.all([fetch('robot.json').then(r => r.json()), fetch('robot.bin').then(r => r.arrayBuffer())]).then(([M, B]) => {
   const GM = M.game, root = new THREE.Group(); scene.add(root);
   const mainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2, flatShading: true, side: THREE.DoubleSide });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xd6ecf6, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.25, metalness: 0.05, side: THREE.DoubleSide });   // pitch-black hopper and intake panels
   const hue = name => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return new THREE.Color().setHSL((h % 360) / 360, 0.7, 0.55); };
   const meshes = {};
   const mk = g => { const n = g.vertices, src = new Float32Array(B, g.pos, n * 3), pos = new Float32Array(n * 3);

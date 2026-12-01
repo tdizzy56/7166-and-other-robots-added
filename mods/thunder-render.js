@@ -14,8 +14,10 @@ function __thunderPost(R, c, H) {
     var inG = function (o) { while (o) { if (o === G) return true; o = o.parent; } return false; };
     var idx = function (n) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === n) return i; return -1; };
     var gameBumper = idx('bumpers') >= 0 ? R.parts[idx('bumpers')] : null;                                  // the game's own bumper part (alliance colour and the number live here)
-    var inBumper = function (o) { while (o) { if (o === gameBumper) return true; o = o.parent; } return false; };
-    var hideGame = function () { R.root.traverse(function (o) { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !inG(o) && !inBumper(o)) { o.visible = false; o.layers.disableAll(); o.layers.enable(31); } }); };
+    var inBumper = function (o) { while (o) { if (o === gameBumper || o.name === 'bumperNumbers') return true; o = o.parent; } return false; };   // the numbers hang off the chassis, not the bumper part
+    var netPart = idx('net') >= 0 ? R.parts[idx('net')] : null;                                            // 7166 has a net over its hopper: keep the game's (7558's) net, which rides the slide and rises as the hopper fills
+    var inNet = function (o) { if (o.name === 'hopper netting') return true; while (o) { if (o === netPart) return true; o = o.parent; } return false; };
+    var hideGame = function () { R.root.traverse(function (o) { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !inG(o) && !inBumper(o) && !inNet(o)) { o.visible = false; o.layers.disableAll(); o.layers.enable(31); } }); };
     hideGame();
     var jointOf = function (i) { return c.joints && c.joints[i] && c.joints[i].joint; };
     var spinAngle = function (name) { var i = idx(name); if (i < 0) return null; var q = R.parts[i].quaternion, j = jointOf(i), ax = (j && j.axis) || [0, 0, 1], s = q.w < 0 ? -1 : 1; return 2 * Math.atan2(s * (q.x * ax[0] + q.y * ax[1] + q.z * ax[2]), s * q.w); };
@@ -34,7 +36,9 @@ function __thunderPost(R, c, H) {
         sh.uniforms.uNoEnv = { value: 0 }; mainMat.userData.uni = sh.uniforms;
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoEnv;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, min(metalnessFactor, 0.2), uNoEnv);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.85 * uNoEnv;');
       };
-      var glassMat = new Std({ color: 0xd6ecf6, transparent: true, opacity: 0.16, roughness: 0.12, metalness: 0, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 });
+      var tint = (c.nixGlass) || { color: '#050505', opacity: 1 };                                          // the hopper and intake panels: pitch black (opacity 1 = solid), or tinted when opacity < 1
+      var solid = !(tint.opacity < 1);
+      var glassMat = new Std({ color: parseInt(String(tint.color).replace('#', ''), 16), transparent: !solid, opacity: solid ? 1 : tint.opacity, roughness: 0.25, metalness: 0.05, depthWrite: solid, side: 2, polygonOffset: !solid, polygonOffsetFactor: 4, polygonOffsetUnits: 4 });
       var isGlass = function (n) { return /glass$/.test(n); };
       var toGame = function (g) { var n = g.vertices, src = new Float32Array(B, g.pos, n * 3), out = new Float32Array(n * 3); for (var i = 0; i < n; i++) { out[i * 3] = (src[i * 3 + 1] - cy) / 1000; out[i * 3 + 1] = src[i * 3 + 2] / 1000; out[i * 3 + 2] = (src[i * 3] - cx) / 1000; } return out; };
       var mesh = function (g) {
@@ -46,7 +50,7 @@ function __thunderPost(R, c, H) {
           if (isGlass(g.name)) geo.computeVertexNormals();                                                     // everything else is flat shaded: no normals needed
           __thuGeo[g.name] = geo;
         }
-        var glass = isGlass(g.name); var m = new t.kE(geo, glass ? glassMat : mainMat); if (glass) m.renderOrder = 2; else { m.castShadow = true; m.receiveShadow = true; } m.frustumCulled = false; return m;
+        var glass = isGlass(g.name); var m = new t.kE(geo, glass ? glassMat : mainMat); if (glass && !solid) m.renderOrder = 2; else { m.castShadow = true; m.receiveShadow = true; } m.frustumCulled = false; return m;
       };
       var cad2g = function (p) { return V((p[1] - cy) / 1000, p[2] / 1000, (p[0] - cx) / 1000); };          // CAD mm point -> game metres
       var dir2g = function (dv) { return V(dv[1], dv[2], dv[0]).normalize(); };                              // CAD direction -> game direction
