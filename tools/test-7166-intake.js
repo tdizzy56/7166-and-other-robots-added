@@ -30,13 +30,13 @@ const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a
       const e = wrap(Math.PI - yaw); if (Math.abs(e) > 0.15) keys.push(e > 0 ? 'j' : 'l');
       await s.setKeys(keys);
       if (x.hopper > best) { best = x.hopper; lastGain = Date.now(); }
-      if (!shotTaken && x.hopper >= 25) { await s.shot('shots/7166-g-collecting.png'); shotTaken = true; }
+      if (!shotTaken && x.hopper >= 25) { await s.shot('shots/' + TEAM + '-g-collecting.png'); shotTaken = true; }
       if ((Date.now() - t0) % 2000 < 160) log.push(((Date.now() - t0) / 1000).toFixed(0) + 's:' + x.hopper);
       if (Date.now() - lastGain > 6000 && best > 0) break;                    // hopper stopped filling (full, or nothing left nearby)
       await sleep(100);
     }
     await s.setKeys([]);
-    let x1 = await s.getState(); console.log('collect log', log.join(' '), '| hopper now', x1.hopper, 'of', x1.cap, '| phase', x1.phase);
+    await s.shot('shots/' + TEAM + '-g-full.png'); let x1 = await s.getState(); console.log('collect log', log.join(' '), '| hopper now', x1.hopper, 'of', x1.cap, '| phase', x1.phase);
     await s.shot('shots/7166-h-full.png');
     // 3. drive home into the blue zone, stop, shoot
     const goTo = async (gx, gz, tol) => { let still = 0; for (let i = 0; i < 150; i++) { const x = await s.getState(), p = x.pos, dx = gx - p[0], dz = gz - p[2]; if (Math.hypot(dx, dz) < tol) break; if (i > 5 && Math.hypot(x.vel[0], x.vel[2]) < 0.05) { if (++still > 8) break; } else still = 0; const k = []; if (dx > 0.15) k.push('w'); else if (dx < -0.15) k.push('s'); if (dz > 0.15) k.push('d'); else if (dz < -0.15) k.push('a'); await s.setKeys(k); await sleep(90); } };

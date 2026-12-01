@@ -367,9 +367,11 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
     cyl([-0.335, 0.17, 0], [0, 0, 1], 0.022, 0.66, 'black', null, 'intake_arm', 20),
   ] };
 
-// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI), from the team's photos: a double turret with red shooter hoods sitting up on the walls,
-// both turrets turning a full 360 degrees (971's turn 95 each way); black smoked walls with the sponsors in white (PREMIER, gm, CYPRESS,
-// molex, MAIN, MAGNA), the team's nerd logo (traced from its logo) on the shooter end, a red net over the top, red corner posts, a black beam across the top lettered MOMENTUM in red (out of the turrets' swing), red frame rails, red bumpers. Base: 971 (double turret). 971's net is not drawn (none on the robot; it stays for physics). ----
+// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI), from the team's photos: a trench bot with a double turret, red shooter hoods sitting in the
+// top of the robot under the net, both turrets turning a full 360 degrees (971's turn 95 each way); black smoked walls with the sponsors in white
+// (PREMIER, gm, CYPRESS, molex, MAIN, MAGNA), the team's nerd logo (traced from its logo) on the shooter end, a red net over the top (971's own
+// net, so it only bulges up out of the robot when the hopper is full), red corner posts, a black beam across the top lettered MOMENTUM in red
+// (out of the turrets' swing), red frame rails, red bumpers. Base: 971 (double turret). Everything but a full net stays under the trench. ----
 {
   const R = '#e0243c', W = '#f4f4f4', ZA = 0.3855;
   // the sponsors in white on each side, as on the robot
@@ -390,26 +392,24 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
     ...textX('PREMIER', XE + 0.003, XE + 0.005, -0.16, 0.46, 0.03, 'hdpe', W), ...textX('CYPRESS', XE + 0.003, XE + 0.005, -0.16, 0.41, 0.03, 'hdpe', W),
     ...textX('molex', XE + 0.003, XE + 0.005, -0.02, 0.3, 0.03, 'hdpe', W), ...textX('MAIN', XE + 0.003, XE + 0.005, -0.16, 0.3, 0.03, 'hdpe', W),
   ];
-  // a black pedestal under each shooter (they sit up on the walls), and the red net over the whole top, just under the shooters' swing
-  const pedestals = [-0.2096, 0.2096].map(z => cyl([0.147, 0.43, z], [0, 1, 0], 0.055, 0.2, 'anodised', '#1c1c1e', 'chassis', 24));
-  const net = diamondNet(-0.3, 0.31, -0.37, 0.37, 0.527, 0.07, 'chassis').map(b => ({ ...b, finish: 'powder', color: R }));
   // red corner posts (the robot's red frame)
   const posts = [[-0.31, 0.38], [-0.31, -0.38], [0.315, 0.38], [0.315, -0.38]].map(([x, z]) => box([x, 0.34, z], [0.022, 0.38, 0.022], 'powder', R));
   looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
     turretRange: [-3.2289, 3.2289],                                                                                // a full turn and a bit (like 2056's), both turrets
-    // the two shooters sit up on the walls (the team's photos): lifted so their lowest piece clears the walls' top, they swing over the walls
-    // drawn only: their physics stays at 971's height, so the robot still fits under the trench
-    raise: { parts: ['turret_a', 'turret_b', 'hood_a', 'hood_b', 'flywheel_a', 'flywheel_b'], dy: 0.21, joint: ['turret_a', 'turret_b'], physics: false },
+    net: { color: R },                                                                                             // the red net (the game's own, flat until the hopper is full)
+    // a trench bot: the two shooters sit down in the top of the robot, their hoods' top (0.611 m on 971) just under the net (0.543 m), so
+    // nothing but a full net comes up past the trench's 0.565 m. Drawn only: their physics stays 971's, which already fits under the trench.
+    raise: { parts: ['turret_a', 'turret_b', 'hood_a', 'hood_b', 'flywheel_a', 'flywheel_b'], dy: -0.07, joint: ['turret_a', 'turret_b'], physics: false },
     rules: [
-      { when: { part: 'net' }, hide: true },                                                                     // 971's net sheet (the red net below replaces it)
+      { when: { part: 'net' }, set: { finish: 'net', color: R } },                                                // the red net: 971's own, flat over the top until the hopper is full
       { when: { finish: 'clear' }, set: { finish: 'smokedDark' } },                                               // black smoked walls
       { when: { part: ['turret_a', 'turret_b', 'hood_a', 'hood_b'], finish: 'aluminium' }, set: { finish: 'powder', color: R } },   // the red shooter housings
       { when: { part: 'chassis', shape: 'plate', finish: 'aluminium' }, set: { finish: 'anodised', color: '#202022' } },
     ],
     add: [
-      box([-0.125, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                       // the MOMENTUM beam (out of the turrets' swing), lettered on both faces
-      ...textX('MOMENTUM', -0.1485, -0.1455, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', -0.1045, -0.1015, 0.16, 0.518, 0.036, 'powder', R, null, 1),
-      ...logos, ...face, ...posts, ...pedestals, ...net,
+      box([-0.125, 0.512, 0], [0.04, 0.05, 0.72], 'black'),                                                       // the MOMENTUM beam (out of the turrets' swing, under the net), lettered on both faces
+      ...textX('MOMENTUM', -0.1485, -0.1455, -0.16, 0.495, 0.036, 'powder', R), ...textX('MOMENTUM', -0.1045, -0.1015, 0.16, 0.495, 0.036, 'powder', R, null, 1),
+      ...logos, ...face, ...posts,
       box([-0.318, 0.19, 0], [0.012, 0.05, 0.74], 'powder', R),                                                   // red lip along the front bottom
       box([0, 0.175, 0.384], [0.62, 0.06, 0.004], 'powder', R), box([0, 0.175, -0.384], [0.62, 0.06, 0.004], 'powder', R),   // the red band along the bottom of the sides
     ] };

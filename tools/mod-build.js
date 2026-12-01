@@ -91,9 +91,9 @@ const customFim = FIM.length ? `;(${JSON.stringify(FIM)}).forEach(o=>{try{let b=
   `if(RZ)blocks=blocks.flatMap(k=>{if(!RZ.parts.includes(k.part))return[k];if(RZ.physics!==false)return[sh(k)];if(k.role==="reach")return[k];if(k.role==="look")return[sh(k)];return[{...k,role:"reach"},{...sh(k),role:"look"}]});` +
   // the shooter: raised with the mechanism (o.raise), o.fireRate balls a second, and o.turretRange [lo, hi] radians for the turret and its twin (e.g. a full turn)
   `let SH=b.shooter;if(RZ&&SH)SH={...SH,axis:[SH.axis[0],SH.axis[1]+RZ.dy]};if(o.fireRate&&SH)SH={...SH,fireRate:o.fireRate};if(o.turretRange&&SH&&SH.turret)SH={...SH,turret:{...SH.turret,range:o.turretRange,...(SH.turret.twin?{twin:{...SH.turret.twin,range:o.turretRange}}:{})}};` +
-  `en.push({...b,number:o.number,shownAs:{number:o.number,version:""},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,look:{...b.look,team:o.number,numberAs:{number:o.number},blocks},` +
+  `en.push({...b,number:o.number,shownAs:{number:o.number,version:""},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,look:{...b.look,team:o.number,numberAs:{number:o.number},blocks,...(o.net?{net:{...(b.look.net||{}),...o.net}}:{})},` +
   `bumperNumber:o.bumperNumber?{...(b.bumperNumber||{}),numeral:o.bumperNumber.numeral,layout:o.bumperNumber.layout||(b.bumperNumber&&b.bumperNumber.layout)}:void 0,` +
-  // o.hopper: merged into the base hopper (its net merged too), e.g. a taller roof and more capacity; o.hullTop: raise the named hull boxes' tops
+  // o.net: merged into the look's net (the drawn mesh over the hopper, e.g. its colour); o.hopper: merged into the base hopper (its net merged too), e.g. a taller roof and more capacity; o.hullTop: raise the named hull boxes' tops
   `...(o.hopper?{hopper:{...b.hopper,...o.hopper,net:o.hopper.net&&b.hopper.net?{...b.hopper.net,...o.hopper.net}:b.hopper.net}}:{}),` +
   `shooter:SH,...(RZ?{joints:b.joints.map(j=>j&&[].concat(RZ.joint).includes(j.name)?{...j,joint:{...j.joint,origin:[j.joint.origin[0],j.joint.origin[1]+RZ.dy,j.joint.origin[2]]}}:j)}:{}),` +
   `...(o.hullTop?{hull:b.hull.map(h=>o.hullTop.names.includes(h.name)?{...h,centre:[h.centre[0],(h.centre[1]-h.half[1]+o.hullTop.top)/2,h.centre[2]],half:[h.half[0],(o.hullTop.top-(h.centre[1]-h.half[1]))/2,h.half[2]]}:h)}:{}),...(o.spec||{})})` +

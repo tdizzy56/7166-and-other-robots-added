@@ -45,14 +45,22 @@ function addPart(G, prims, W, matCode, pid, heavy) {
 
 
 // ---- classification ----
-const WHEEL = /^Wheel 3\.5|^Tread 3x1|^Bead Lock|^3\.5 Inch Saddle|^3\.5 Inch Bearing Cap|Bevel Gear|^1\/2" ThunderHex - 3\.75|^Thunderhex ID 1\.125|^SB1_25/;
+const WHEEL = /^Wheel 3\.5|^Tread 3x1|^Bead Lock|Bevel Gear|^1\/2" ThunderHex - 3\.75|^Thunderhex ID 1\.125|^SB1_25/;   // what rolls with the wheel (the fork, its saddle and bearing caps, only steer)
 const modKeys = [];
 function classify(pth, name, bx, see) {
   const full = pth.join(' > '), top = pth[1] || '';
   if (/Bumpers/.test(full)) return null;                                                             // the game draws the bumpers
   if (name === 'Ball' && pth.length <= 1) return null;                                               // a game piece the CAD has inside the robot
   const m = /Swerve Straight Minion WCP (Left|Right) <(\d+)>/.exec(full);
-  if (m) { const key = m[1] + m[2]; let k = modKeys.indexOf(key); if (k < 0) { modKeys.push(key); k = modKeys.length - 1; } return 'swerve' + (k + 1) + (WHEEL.test(name) ? '_wheel' : '_steer'); }
+  if (m) {
+    const key = m[1] + m[2]; let k = modKeys.indexOf(key); if (k < 0) { modKeys.push(key); k = modKeys.length - 1; }
+    if (WHEEL.test(name)) return 'swerve' + (k + 1) + '_wheel';
+    // only what sits on the steering axis turns with it (the fork, its bearings and caps); the motors, gearboxes, encoder cover, belts and
+    // the mounting gusset hang off to the side and are bolted to the frame
+    const wb = wheelBox[key], ax = [(wb[0] + wb[3]) / 2, (wb[1] + wb[4]) / 2], c = [(bx[0] + bx[3]) / 2, (bx[1] + bx[4]) / 2];
+    const far = Math.max(...[[bx[0], bx[1]], [bx[3], bx[1]], [bx[0], bx[4]], [bx[3], bx[4]]].map(q => Math.hypot(q[0] - ax[0], q[1] - ax[1])));
+    return Math.hypot(c[0] - ax[0], c[1] - ax[1]) < 40 && far < 95 ? 'swerve' + (k + 1) + '_steer' : 'body';
+  }
   const glassy = b => see ? b + '_glass' : b;
   if (/^Shooter Assembly/.test(top)) return 'turret';                                                // the turret: shooter, hood, flywheels, its bearing's top ring
   if (/^Intake Assembly/.test(top)) return bx[1] < -20 ? glassy('slide') : glassy('body');           // the intake carriage: everything out past the frame's front
