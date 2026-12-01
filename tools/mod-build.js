@@ -86,7 +86,10 @@ const customFim = FIM.length ? `;(${JSON.stringify(FIM)}).forEach(o=>{try{let b=
   `let blocks=[];for(let k of b.look.blocks){let r=k.role==="reach"?null:(o.rules||[]).find(r=>hit(r.when,k));if(!r){blocks.push(k);continue}if(k.role!=="look")blocks.push({...k,role:"reach"});if(!r.hide)blocks.push({...k,...r.set,role:"look"})}` +
   `for(let k of o.add||[])blocks.push(k);` +
   `en.push({...b,number:o.number,shownAs:{number:o.number,version:""},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,look:{...b.look,team:o.number,numberAs:{number:o.number},blocks},` +
-  `bumperNumber:o.bumperNumber?{...(b.bumperNumber||{}),numeral:o.bumperNumber.numeral,layout:o.bumperNumber.layout||(b.bumperNumber&&b.bumperNumber.layout)}:void 0,...(o.spec||{})})` +
+  `bumperNumber:o.bumperNumber?{...(b.bumperNumber||{}),numeral:o.bumperNumber.numeral,layout:o.bumperNumber.layout||(b.bumperNumber&&b.bumperNumber.layout)}:void 0,` +
+  // o.hopper: merged into the base hopper (its net merged too), e.g. a taller roof and more capacity; o.hullTop: raise the named hull boxes' tops
+  `...(o.hopper?{hopper:{...b.hopper,...o.hopper,net:o.hopper.net&&b.hopper.net?{...b.hopper.net,...o.hopper.net}:b.hopper.net}}:{}),` +
+  `...(o.hullTop?{hull:b.hull.map(h=>o.hullTop.names.includes(h.name)?{...h,centre:[h.centre[0],(h.centre[1]-h.half[1]+o.hullTop.top)/2,h.centre[2]],half:[h.half[0],(o.hullTop.top-(h.centre[1]-h.half[1]))/2,h.half[2]]}:h)}:{}),...(o.spec||{})})` +
   `}catch(x){(globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]}).errors.push("robot "+o.number+": "+String(x&&x.message||x));try{console.warn("[nix] robot "+o.number+" failed to build:",x)}catch(y){}}});` : '';
 const wrapTry = x => 'try{' + x.replace(/^;/, '') + '}catch(e){(globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]}).errors.push(String(e&&e.message||e));try{console.warn("[nix] a custom robot failed to build:",e)}catch(x){}}';
 // the robots are pushed right after the skins/identity normalisation passes; the tail ends in ';' (old builds) or ',' (newer builds, more passes follow)
