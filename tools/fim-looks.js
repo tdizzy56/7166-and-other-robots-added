@@ -86,7 +86,7 @@ const looks = {};
     return [1, -1].map(sg => plane === 'z' ? { part, role: 'look', shape: 'box', finish: 'aluminium', pos: [r4(c[0]), r4(c[1]), at], size: [r4(L), 0.006, 0.003], rot: [0, 0, r4(sg * ang)] }
                                            : { part, role: 'look', shape: 'box', finish: 'aluminium', pos: [at, r4(c[1]), r4(c[0])], size: [0.003, 0.006, r4(L)], rot: [r4(-sg * ang), 0, 0] }); };
   // the shooter wheel stack: a shaft and a row of wheels across the robot, at the top of the shooter end
-  const wheels = []; for (let z = -0.27; z <= 0.2701; z += 0.054) wheels.push({ part: 'chassis', role: 'look', shape: 'cylinder', finish: 'motor', axis: [0, 0, 1], pos: [0.24, 0.6, r4(z)], radius: 0.05, length: 0.038, sides: 24 });
+  const wheels = []; for (let z = -0.27; z <= 0.2701; z += 0.054) wheels.push({ part: 'chassis', role: 'look', shape: 'cylinder', finish: 'motor', axis: [0, 0, 1], pos: [0.24, 0.535, r4(z)], radius: 0.045, length: 0.038, sides: 24 });   // tops out level with the hopper (0.58)
   looks[27] = {
     number: 27, name: 'Team RUSH', robotName: '2026 robot', region: 'Clarkston, MI', base: 2910,
     colors: { primary: Y, secondary: '#111111', accent: '#ffffff' },
@@ -104,11 +104,9 @@ const looks = {};
       sidePlate(-ZI, -ZO, outline, frameHoles(true), 'powder', Y),
       // shooter: wheel stack on a shaft, end bearings in yellow plates, and the black ribbed hood behind it (toward the hopper)
       ...wheels,
-      { part: 'chassis', role: 'look', shape: 'cylinder', finish: 'steel', axis: [0, 0, 1], pos: [0.24, 0.6, 0], radius: 0.008, length: 0.7, sides: 12 },
-      box([0.24, 0.6, 0.345], [0.13, 0.13, 0.012], 'powder', Y), box([0.24, 0.6, -0.345], [0.13, 0.13, 0.012], 'powder', Y),
-      { part: 'chassis', role: 'look', shape: 'box', finish: 'black', pos: [0.06, 0.585, 0], size: [0.008, 0.11, 0.64], rot: [0, 0, -20] },
-      { part: 'chassis', role: 'look', shape: 'box', finish: 'black', pos: [0.11, 0.64, 0], size: [0.008, 0.09, 0.64], rot: [0, 0, -55] },
-      ...[-0.24, -0.08, 0.08, 0.24].map(z => ({ part: 'chassis', role: 'look', shape: 'box', finish: 'black', pos: [0.085, 0.61, z], size: [0.03, 0.14, 0.012], rot: [0, 0, -35] })),   // hood ribs
+      { part: 'chassis', role: 'look', shape: 'cylinder', finish: 'steel', axis: [0, 0, 1], pos: [0.24, 0.535, 0], radius: 0.008, length: 0.7, sides: 12 },
+      { part: 'chassis', role: 'look', shape: 'box', finish: 'black', pos: [0.1, 0.53, 0], size: [0.008, 0.11, 0.64], rot: [0, 0, -30] },     // black hood, no higher than the hopper
+      ...[-0.24, -0.08, 0.08, 0.24].map(z => ({ part: 'chassis', role: 'look', shape: 'box', finish: 'black', pos: [0.115, 0.525, z], size: [0.025, 0.1, 0.012], rot: [0, 0, -30] })),   // hood ribs
       // hopper: X lines on its side walls and its end wall, carbon fibre along its lower sides, the net over it
       ...xBars('z', 0.343, -0.335, -0.02, 0.24, 0.55, 'hopper'), ...xBars('z', -0.343, -0.335, -0.02, 0.24, 0.55, 'hopper'),
       ...xBars('x', -0.343, -0.32, 0.32, 0.24, 0.55, 'hopper'),
