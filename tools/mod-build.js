@@ -129,7 +129,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 { const vb = chunkWith('118:{cloth:"#f2f2ee"', 'vanity bumpers'); let t = fs.readFileSync(path.join(SRCDIR, vb), 'utf8');
   const find = '118:{cloth:"#f2f2ee",ink:"#b89a4c"},';
   if (t.split(find).length !== 2) throw new Error('vanity bumpers patch: expected 1 match, found ' + (t.split(find).length - 1));
-  t = t.replace(find, () => find + '10989:{cloth:"#151515"},484:{cloth:"#2563eb"},293:{cloth:"#1e4ec8"},7166:{cloth:"' + (spec7166.vanityCloth || '#d7141a') + '"},');
+  t = t.replace(find, () => find + '10989:{cloth:"#151515"},484:{cloth:"#2563eb"},293:{cloth:"#1e4ec8"},7166:{cloth:"' + (spec7166.vanityCloth || '#d7141a') + '"},' + FIM.filter(o => o.vanityCloth).map(o => o.number + ':{cloth:"' + o.vanityCloth + '"},').join(''));
   fs.writeFileSync(path.join(OUT, vb), t); console.log('patched: vanity bumpers for 10989, 484 and 293 (' + vb + ')'); }
 
 // ---- bots in singleplayer ----
