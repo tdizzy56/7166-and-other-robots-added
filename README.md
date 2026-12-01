@@ -10,6 +10,8 @@
 > 3. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and pick the extracted folder (the one with `manifest.json` in it).
 > 4. Open [rebuilt.frsim.com](https://rebuilt.frsim.com/) and reload once. The pill next to the logo should say **Mods loaded successfully**.
 >
+> **Mod leaderboard:** finish a full singleplayer match and a card at the bottom left asks for your name to post the run to the FRS Mods leaderboard, which only people with this mod see. It ranks by margin (your score minus the opponent's, like the game's boards). **BOARD** on the setup screen shows each player's best run with each robot. The game's own leaderboard stays blocked while a mod robot is in use.
+>
 > When the game updates and the pill turns red, this copy needs a rebuild (it does not take the original author's automatic fixes).
 
 <div align="center">

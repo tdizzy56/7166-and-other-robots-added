@@ -19,6 +19,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     console.log('status:', await page.evaluate(() => { const e = document.getElementById('nix-mods-badge'); return e && e.innerText; }), '| errors:', await page.evaluate(() => JSON.stringify((globalThis.__nixMods || {}).errors || [])));
     console.log('FIM robots in the roster:', await page.evaluate(() => (globalThis.__nixRoster || []).filter(e => [27, 3668, 6090, 2767, 2586, 2337, 8280, 3538, 7197, 4327].includes(e.number)).map(e => e.number).join(' ')));
     console.log('CAD button:', await page.evaluate(() => { const b = document.getElementById('nix-cad-btn') || [...document.querySelectorAll('button')].find(x => /^cad$/i.test((x.innerText || '').trim())); return b ? 'PRESENT' : 'gone'; }));
+    // the mod's leaderboard: the BOARD button opens the board and it loads from the configured project
+    const lb = await page.evaluate(() => !!document.getElementById('nix-lb-btn'));
+    if (lb) { await page.evaluate(() => document.getElementById('nix-lb-btn').click()); await sleep(4000);
+      console.log('leaderboard board:', await page.evaluate(() => { const p = document.getElementById('nix-lb-panel'); return p ? (p.querySelector('.lb-list') || p).innerText.replace(/\s+/g, ' ').slice(0, 160) : 'no panel'; }));
+      await page.screenshot({ path: 'shots/ext-board.png' }); await page.keyboard.press('Escape'); await sleep(500); }
+    else console.log('leaderboard: BOARD button missing');
     for (const team of ['7166', '3538', '2767']) { await toSetup(); const c = await pick(team); console.log('picked', team + ':', c ? 'ok' : 'NOT FOUND', '| model:', await page.evaluate(n => ((globalThis.__nixMods || {}).models || {})[n] || '-', team)); if (c) await shoot(c, team); }
     // a FIM robot: the result guard must be on once it is picked
     await toSetup(); await pick('3668'); await click('^drive '); await sleep(2500);
