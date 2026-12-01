@@ -145,7 +145,7 @@ function letterShapes(word, place) {
 const textZ = (word, z0, z1, x0, y, h, finish, color, part) => { const w = DATA.glyphs[word].width * h, mir = z0 < 0;
   return letterShapes(word, (u, v) => [r4(mir ? x0 - u * h : x0 + u * h), r4(y + v * h)]).map(L => sidePlate(z0, z1, L.outline, L.holes, finish, color, part)); };
 // text on an end (plane x = const), read from outside: zl = left end seen from that end
-const textX = (word, x0, x1, zl, y, h, finish, color, part) => { const plus = x0 > 0;
+const textX = (word, x0, x1, zl, y, h, finish, color, part, facing) => { const plus = facing ? facing > 0 : x0 > 0;   // facing: +1/-1 for a face toward +x/-x (default: the side of the robot it is on)
   return letterShapes(word, (u, v) => [r4(y + v * h), r4(plus ? zl - u * h : zl + u * h)]).map(L => ({ part: part || 'chassis', role: 'look', shape: 'plate', normal: 'x', finish, ...(color ? { color } : {}), outline: L.outline, holes: L.holes, z: [r4(x0), r4(x1)] })); };
 const mi = (team, name, robotName, region, base, primary) => ({ number: team, name, robotName, region, base, colors: { primary, secondary: '#111111', accent: '#ffffff' }, numeral: String(team) });
 
@@ -181,26 +181,44 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
     box([0.37, 0.35, 0.379], [0.32, 0.012, 0.003], 'accent', '#2bd94a', 'chassis'), box([0.37, 0.35, -0.379], [0.32, 0.012, 0.003], 'accent', '#2bd94a', 'chassis'),
   ].map((b, i) => i >= 2 ? { ...b, rot: [0, 0, 40] } : b) };
 
-// ---- 3538 RoboJackets (Auburn Hills, MI): central turret over a spindexer like MOTO MOTO, but in a square box like Roboteers': black smoked
-// walls, teal corner posts and top rails, white triangular gussets with hex holes, "RoboJackets" in white on the sides. Base: 4946 (its round
-// clear hopper wall is drawn no more; it stays for physics). ----
+// ---- 3538 RoboJackets (Auburn Hills, MI), from a photo: a square box of black smoked walls on blue posts, a big white turret ring across
+// the flat top (the turret inside it turns all the way round, like MOTO MOTO's), Limelights on the top corners, white triangular gussets
+// with hex holes, ROBOJACKETS in white on the sides and the sponsors on the shooter end. Base: 4946 (central turret over a spindexer); its
+// round clear wall and its tall turret are drawn no more (both stay for physics). ----
 {
-  const T = '#139fb0', X = 0.397, Z = 0.416, Y0 = 0.16, Y1 = 0.62;
+  const B = '#1e8fd0', W = '#f2f2f2', X = 0.397, Z = 0.416, Y0 = 0.16, Y1 = 0.72;
   const tri = pts => ({ outline: pts, holes: hexHoles(Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1])), 0.011, 0.006)
-    .filter(h => h.every(([x, y]) => { const [[ax, ay], [bx, by], [cx, cy]] = pts, s1 = (bx - ax) * (y - ay) - (by - ay) * (x - ax), s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx), s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx); const m = 0.012; return (s1 > 0 && s2 > 0 && s3 > 0) || (s1 < 0 && s2 < 0 && s3 < 0); })) });
-  const corners = [[[-0.37, 0.17], [-0.2, 0.17], [-0.37, 0.34]], [[0.37, 0.17], [0.37, 0.34], [0.2, 0.17]], [[-0.37, 0.6], [-0.37, 0.45], [-0.22, 0.6]], [[0.37, 0.6], [0.22, 0.6], [0.37, 0.45]]];
+    .filter(h => h.every(([x, y]) => { const [[ax, ay], [bx, by], [cx, cy]] = pts, s1 = (bx - ax) * (y - ay) - (by - ay) * (x - ax), s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx), s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx); return (s1 > 0 && s2 > 0 && s3 > 0) || (s1 < 0 && s2 < 0 && s3 < 0); })) });
+  const corners = [[[-0.37, 0.17], [-0.2, 0.17], [-0.37, 0.34]], [[0.37, 0.17], [0.37, 0.34], [0.2, 0.17]], [[-0.37, Y1 - 0.02], [-0.37, Y1 - 0.17], [-0.22, Y1 - 0.02]], [[0.37, Y1 - 0.02], [0.22, Y1 - 0.02], [0.37, Y1 - 0.17]]];
   const add = [
     sidePlate(Z, Z + 0.003, [[-X, Y0], [X, Y0], [X, Y1], [-X, Y1]], [], 'smokedDark'), sidePlate(-Z - 0.003, -Z, [[-X, Y0], [X, Y0], [X, Y1], [-X, Y1]], [], 'smokedDark'),
     { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'smokedDark', outline: [[Y0, -Z], [Y1, -Z], [Y1, Z], [Y0, Z]], holes: [], z: [X, X + 0.003] },   // the shooter end (the intake end stays open)
-    ...[[X, Z], [X, -Z], [-X, Z], [-X, -Z]].map(([x, z]) => box([x, (Y0 + Y1) / 2, z], [0.03, Y1 - Y0, 0.03], 'anodised', T)),                // teal corner posts
-    box([0, Y1, Z], [2 * X, 0.025, 0.025], 'anodised', T), box([0, Y1, -Z], [2 * X, 0.025, 0.025], 'anodised', T), box([X, Y1, 0], [0.025, 0.025, 2 * Z], 'anodised', T),
+    ...[[X, Z], [X, -Z], [-X, Z], [-X, -Z]].map(([x, z]) => box([x, (Y0 + Y1) / 2, z], [0.032, Y1 - Y0, 0.032], 'anodised', B)),              // blue corner posts
+    box([0, Y1, Z], [2 * X, 0.028, 0.028], 'anodised', B), box([0, Y1, -Z], [2 * X, 0.028, 0.028], 'anodised', B), box([X, Y1, 0], [0.028, 0.028, 2 * Z], 'anodised', B), box([-X, Y1, 0], [0.028, 0.028, 2 * Z], 'anodised', B),
+    box([0, Y0 + 0.01, Z], [2 * X, 0.028, 0.028], 'anodised', B), box([0, Y0 + 0.01, -Z], [2 * X, 0.028, 0.028], 'anodised', B), box([X, Y0 + 0.01, 0], [0.028, 0.028, 2 * Z], 'anodised', B),
+    // the big turret ring on top: white, with a clear cover over the back half and a green status light; it turns with the turret
+    { part: 'turret', role: 'look', shape: 'plate', normal: 'y', finish: 'hdpe', color: W, outline: circle(0, 0, 0.35, 64), holes: [circle(0, 0, 0.285, 64)], z: [Y1 + 0.004, Y1 + 0.02] },
+    { part: 'turret', role: 'look', shape: 'plate', normal: 'y', finish: 'hdpe', color: '#c9ccd1', outline: circle(0, 0, 0.29, 64), holes: [circle(0, 0, 0.255, 64)], z: [Y1 + 0.002, Y1 + 0.014] },
+    { part: 'turret', role: 'look', shape: 'plate', normal: 'y', finish: 'clear', outline: Array.from({ length: 25 }, (_, k) => [r4(0.255 * Math.cos(Math.PI * k / 24)), r4(-0.255 * Math.sin(Math.PI * k / 24))]), holes: [], z: [Y1 + 0.012, Y1 + 0.016] },
+    box([-0.1, Y1 + 0.024, 0], [0.11, 0.012, 0.03], 'accent', '#29e07a', 'turret'),
+    // Limelights on three top corners
+    ...[[X - 0.035, Z - 0.035], [-X + 0.035, Z - 0.035], [X - 0.035, -Z + 0.035]].flatMap(([x, z]) => [box([x, Y1 + 0.045, z], [0.05, 0.05, 0.06], 'hdpe', W), box([x + Math.sign(x) * 0.026, Y1 + 0.045, z], [0.004, 0.026, 0.03], 'black')]),
   ];
-  for (const zs of [[Z + 0.003, Z + 0.006], [-Z - 0.006, -Z - 0.003]]) for (const c of corners) { const t = tri(c); add.push(sidePlate(zs[0], zs[1], t.outline, t.holes, 'hdpe', '#f2f2f2')); }
-  add.push(...textZ('RoboJackets', Z + 0.003, Z + 0.006, -0.235, 0.37, 0.053, 'hdpe', '#f2f2f2'), ...textZ('RoboJackets', -Z - 0.006, -Z - 0.003, 0.235, 0.37, 0.053, 'hdpe', '#f2f2f2'));
-  looks[3538] = { ...mi(3538, 'RoboJackets', '2026 robot', 'Auburn Hills, MI', 4946, T),
+  for (const zs of [[Z + 0.003, Z + 0.006], [-Z - 0.006, -Z - 0.003]]) for (const c of corners) { const t = tri(c); add.push(sidePlate(zs[0], zs[1], t.outline, t.holes, 'hdpe', W)); }
+  const RJ = 0.058, rjW = DATA.glyphs.ROBOJACKETS.width * RJ;
+  add.push(...textZ('ROBOJACKETS', Z + 0.003, Z + 0.006, -rjW / 2, 0.36, RJ, 'hdpe', W), ...textZ('ROBOJACKETS', -Z - 0.006, -Z - 0.003, rjW / 2, 0.36, RJ, 'hdpe', W));
+  // the sponsors on the shooter end, in two columns like the robot's
+  const XS0 = X + 0.003, XS1 = X + 0.006;
+  [['AVONDALE', 0.37, 0.62, 0.04], ['APTIV', 0.37, 0.56, 0.032], ['BAE SYSTEMS', 0.37, 0.505, 0.028], ['WCP', 0.37, 0.45, 0.034], ['MDE', 0.37, 0.395, 0.034], ['SOLIDWORKS', 0.37, 0.34, 0.028],
+   ['BOEING', -0.03, 0.625, 0.034], ['RHEINMETALL', -0.03, 0.565, 0.028], ['fabworks', -0.03, 0.505, 0.034], ['CTR', -0.03, 0.45, 0.034], ['onshape', -0.03, 0.395, 0.034]]
+    .forEach(([w, zl, y, h]) => add.push(...textX(w, XS0, XS1, zl, y, h, 'hdpe', W)));
+  looks[3538] = { ...mi(3538, 'RoboJackets', '2026 robot', 'Auburn Hills, MI', 4946, B),
     rules: [
       { when: { part: ['chassis', 'hopper'], shape: 'box', finish: 'clear' }, hide: true },                     // MOTO MOTO's round clear wall
-      { when: { finish: 'accent' }, set: { finish: 'anodised', color: T } },                                     // its red base ring: teal
+      { when: { part: 'turret' }, hide: true },                                                                 // its tall turret (the ring on top replaces it)
+      { when: { part: 'chassis', finish: 'aluminium', y: [0.66, 1.5] }, hide: true },                          // and the frame bits that stood above the box
+      { when: { part: ['intake_lift_1', 'intake_lift_2'] }, hide: true },                                        // the intake's lift bars that poked out of the top
+      { when: { finish: 'accent' }, set: { finish: 'anodised', color: B } },                                     // its red base ring: blue
       { when: { part: 'bumpers' }, hide: true },                                                                // MOTO MOTO's round bumpers (physics keeps them)
     ],
     add: [...add,
@@ -212,7 +230,7 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
     ] };
 }
 
-// ---- 2767 Stryke Force (Kalamazoo, MI): a large corner turret and a big tall hopper like 2481's (clear walls in an aluminium frame, 29.1 in
+// ---- 2767 Stryke Force (Kalamazoo, MI): a large corner turret up on a tower above a big tall hopper like 2481's (clear walls in an aluminium frame, 29.1 in
 // tall), stepped around the turret's corner so the turret stays open; black fingers along the hopper's top edges, black and yellow, the yellow
 // "stryker" plate, red bumpers. Base: 2056 (corner turret); its net is not drawn (none on the robot; it stays for physics), its roof goes up
 // to 2481's height and it holds 100 (too tall for the trench now, like 2481). ----
@@ -240,7 +258,14 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
   for (const x of [-0.25, -0.14]) fingers.push(box([x, FY, -Z - 0.006], [0.08, 0.09, T], 'black'));
   for (const x of [-0.25, -0.1, 0.05, 0.2]) fingers.push(box([x, FY, Z + 0.006], [0.08, 0.09, T], 'black'));
   for (const z of [-0.25, -0.05, 0.15, 0.3]) fingers.push(box([XF - 0.006, FY, z], [T, 0.09, 0.08], 'black'));
+  // the turret sits up on a tower, its lowest piece (the hood, 0.316 m) just above the hopper's top rim, so it swings over the hopper walls
+  const DY = 0.445, TB = 0.373, tower = [
+    box([TP[0], (Y1 + TB + DY) / 2, TP[1]], [0.15, TB + DY - Y1, 0.15], 'anodised', '#1c1c1e'),                       // the tower the balls ride up
+    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => box([TP[0] + a * 0.075, (Y1 + TB + DY) / 2, TP[1] + b * 0.075], [AL, TB + DY - Y1, AL], 'aluminium')),
+    box([TP[0], YT - 0.06, TP[1]], [0.156, 0.05, 0.156], 'powder', Yl),                                                   // a yellow band at the hopper's rim
+  ];
   looks[2767] = { ...mi(2767, 'Stryke Force', '2026 robot', 'Kalamazoo, MI', 2056, '#c8102e'),
+    raise: { parts: ['turret', 'hood', 'shooter_wheel', 'backspin_wheels'], dy: DY, joint: 'turret' },
     rules: [
       { when: { part: 'net' }, hide: true },
       { when: { part: ['turret', 'hood'], finish: 'aluminium' }, set: { finish: 'anodised', color: '#1c1c1e' } },
@@ -257,7 +282,7 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
       cyl([TP[0], 0.4, TP[1]], [0, 1, 0], 0.168, 0.008, 'powder', Yl, 'turret', 48),                             // with a yellow rim
       box([TP[0] + 0.02, 0.47, TP[1] - 0.1], [0.24, 0.16, 0.006], 'anodised', '#1c1c1e', 'turret'),             // and tall black turret side plates
       box([TP[0] + 0.02, 0.47, TP[1] + 0.1], [0.24, 0.16, 0.006], 'anodised', '#1c1c1e', 'turret'),
-      ...hop, ...fingers,
+      ...hop, ...fingers, ...tower,
       box([0.05, 0.27, 0.382], [0.3, 0.12, 0.004], 'hdpe', Yl), ...textZ('stryker', 0.384, 0.386, -0.07, 0.25, 0.045, 'black'),   // the yellow "stryker" plate
       box([0, 0.17, 0.382], [0.62, 0.025, 0.004], 'powder', Yl), box([0, 0.17, -0.382], [0.62, 0.025, 0.004], 'powder', Yl),
     ] };
@@ -272,12 +297,13 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
   ],
   add: [] };
 
-// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI): a double turret, each turret under a red cover ("m" and "v"); black smoked walls with
-// white sponsor logos, a black beam across the top lettered MOMENTUM in red, red frame accents, red bumpers. Base: 971 (double turret).
-// 971's net is not drawn (none on the robot; it stays for physics). ----
+// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI): a double turret, both turrets turning a full 360 degrees (971's turn 95 each way);
+// black smoked walls with white sponsor logos, a black beam across the top lettered MOMENTUM in red (behind the turrets' swing), red frame
+// accents, red bumpers. Base: 971 (double turret). 971's net is not drawn (none on the robot; it stays for physics). ----
 {
   const R = '#e0243c';
   looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
+    turretRange: [-3.2289, 3.2289],                                                                                // a full turn and a bit (like 2056's), both turrets
     rules: [
       { when: { part: 'net' }, hide: true },
       { when: { finish: 'clear' }, set: { finish: 'smokedDark' } },                                               // black smoked walls
@@ -285,12 +311,8 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
       { when: { part: 'chassis', shape: 'plate', finish: 'aluminium' }, set: { finish: 'anodised', color: '#202022' } },
     ],
     add: [
-      ...[['turret_a', -0.21], ['turret_b', 0.21]].flatMap(([part, z]) => [
-        box([0.2, 0.545, z], [0.15, 0.07, 0.12], 'powder', R, part),                                              // the red turret covers
-        box([0.2, 0.582, z], [0.15, 0.004, 0.12], 'black', null, part),
-      ]),
-      box([0.02, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                         // the MOMENTUM beam, lettered on both faces
-      ...textX('MOMENTUM', -0.0035, -0.0005, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', 0.0405, 0.0435, 0.16, 0.518, 0.036, 'powder', R),
+      box([-0.11, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                        // the MOMENTUM beam (out of the turrets' swing), lettered on both faces
+      ...textX('MOMENTUM', -0.1335, -0.1305, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', -0.0895, -0.0865, 0.16, 0.518, 0.036, 'powder', R, null, 1),
       ...[[-0.2, 0.4], [-0.05, 0.27], [0.15, 0.42]].flatMap(([x, y]) => [box([x, y, 0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2'), box([x, y, -0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2')]),   // white logo panels
       box([-0.318, 0.19, 0], [0.012, 0.05, 0.74], 'powder', R),                                                   // red lip along the front bottom
       box([0, 0.175, 0.384], [0.62, 0.06, 0.004], 'powder', R), box([0, 0.175, -0.384], [0.62, 0.06, 0.004], 'powder', R),   // the red band along the bottom of the sides
