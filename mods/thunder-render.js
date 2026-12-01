@@ -8,6 +8,53 @@
  */
 var __thuP = null, __thuGeo = {}, __thuLut = (function () { var a = new Float32Array(256); for (var i = 0; i < 256; i++) a[i] = Math.pow(i / 255, 2.2); return a; })();
 function __thuLoad() { if (!__thuP) __thuP = Promise.all([fetch('/__nix/robot-7166.json').then(function (r) { return r.json(); }), fetch('/__nix/robot-7166.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (a) { return { m: a[0], b: a[1] }; }); return __thuP; }
+/* The uploaded skin picture as a flat decal on 7166's intake end panel (Part 38: x -0.643, y 0.219..0.502, z -0.30..0.30 in model space), facing
+ * out (-x), fitted inside the panel at the chosen size with its aspect kept. PNG transparency is kept, so a cut-out picture shows the panel around it. */
+var __thunderTex = {};
+// The game's own decorations (what its Halloween skins are made of): module and exports found by tools/mod-build.js; `e` here is this module's
+// Turbopack context (the renderers are injected at the builder module's top level).
+var __thuDecorRef = __NIX_DECOR__, __thuReq = (function () { try { return typeof e !== 'undefined' && e && typeof e.i === 'function' ? e : null; } catch (x) { return null; } })();
+/* The "pumpkin" skin: the game's carvedPanel (an orange slab with a jack-o'-lantern face carved through it, candle glow inside, flickering) in front
+ * of 7166's intake end panel, riding the slide. Face, skin colour and glow come from the CAD panel's "Grapefruit (7166) skin" section. */
+function __thunderPumpkin(Sg, info) {
+  var D = __thuDecorRef, mod = null; try { mod = D && __thuReq && __thuReq.i(D.id); } catch (x) { }
+  if (!mod || typeof mod[D.build] !== 'function' || typeof mod[D.attach] !== 'function') { __nixModsSet('7166 skin', 'failed: the game’s pumpkin decoration was not found'); return; }
+  var size = +info.size || 0.95, W = 0.58 * size, H = 0.27 * size, T = 0.03;
+  var w = mod[D.build]([{ kind: 'carvedPanel', part: '', pos: [-0.643 - T / 2 - 0.002, 0.3605, 0], rot: [0, -90, 0], size: 1, face: info.face || 'classic', color: info.color || '#ff7518', glow: info.glowColor || '#ffa62b', motion: info.flicker === false ? 'none' : 'flicker',
+    params: { box: [W, H, T], ribs: 6, halo: 0.8, stem: false } }], { shadows: true, frameOf: function () { return [0, 0, 0]; }, warn: function (m) { console.warn('7166 skin: ' + m); } });
+  mod[D.attach](w, function () { return Sg; });
+  var last = 0, first = null; Sg.traverse(function (o) { if (!first && o.isMesh && /halloween/.test((o.parent && o.parent.name) || '') ) first = o; });
+  if (!first) Sg.traverse(function (o) { if (!first && o.isMesh && o.userData && o.userData.halloweenDecor) first = o; });
+  var tick = function () { var now = performance.now() / 1000; if (now - last > 0.004) { var dt = last ? Math.min(0.1, now - last) : 1 / 60; last = now; try { w.update(now, dt, { climbing: false, ceiling: null, travel: null }); } catch (x) { } } };
+  if (first) first.onBeforeRender = tick; tick();
+  __nixModsSet('7166 skin', 'ok');
+}
+function __thunderSkin(Sg, Std, info) {
+  var CT = globalThis.__nixCanvasTex || (globalThis.__nixCanvasTex = (function () { for (var k in t) { try { var v = t[k]; if (typeof v === 'function' && /isCanvasTexture/.test(Function.prototype.toString.call(v))) return v; } catch (e) { } } return null; })());
+  if (!CT) { __nixModsSet('7166 skin', 'failed: CanvasTexture not found'); return; }
+  var key = String(info.at);
+  if (!__thunderTex[key]) __thunderTex[key] = globalThis.__nixSkinLoad('7166').then(function (rec) {
+    if (!rec) throw new Error('the saved picture is missing (upload it again)');
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(new Blob([rec.buf], { type: rec.type || 'image/png' })), img = new Image();
+      img.onload = function () { var w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = Math.min(1, 1024 / Math.max(w, h)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); var tex = new CT(cv); tex.colorSpace = 'srgb'; tex.anisotropy = 4; res({ tex: tex, aspect: w / h }); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('the picture could not be read')); }; img.src = url;
+    });
+  });
+  __thunderTex[key].then(function (T) {
+    var size = +info.size || 0.9, W = 0.58 * size, H = 0.27 * size; if (W / H > T.aspect) W = H * T.aspect; else H = W / T.aspect;
+    var X = -0.6445, Y = 0.3605 + (+info.up || 0) * 0.27, z0 = -W / 2, z1 = W / 2, y0 = Y - H / 2, y1 = Y + H / 2;
+    var geo = new t.ld();
+    geo.setAttribute('position', new t.f5(new Float32Array([X, y0, z0, X, y0, z1, X, y1, z1, X, y1, z0]), 3));   // seen from -x, +z is to the right
+    geo.setAttribute('normal', new t.f5(new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0]), 3));
+    geo.setAttribute('uv', new t.f5(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeBoundingSphere();
+    var mat = new Std({ map: T.tex, transparent: true, alphaTest: 0.04, roughness: 0.6, metalness: 0, side: 2 });
+    if (info.glow) { mat.emissive.setRGB(1, 1, 1); mat.emissiveMap = T.tex; mat.emissiveIntensity = 0.55; }
+    var m = new t.kE(geo, mat); m.name = '7166 skin'; m.frustumCulled = false; m.receiveShadow = true; Sg.add(m);
+    __nixModsSet('7166 skin', 'ok');
+  }).catch(function (e) { delete __thunderTex[key]; __nixModsSet('7166 skin', 'failed: ' + String(e && e.message || e)); console.warn('7166 skin failed', e); });
+}
 function __thunderPost(R, c, H) {
   try {
     var G = new t.C9(); G.name = 'thunder-model'; R.parts[0].add(G); globalThis.__thuR = R;
@@ -78,6 +125,9 @@ function __thunderPost(R, c, H) {
       add(Hd, 'hood', neg(HP)); add(Hd, 'hood_glass', neg(HP));
       spinsOf(/^hood_roller_[12]$/).forEach(function (n) { addSpin(Hd, n, HP, 'hood_roller_lower'); });
       addSpin(Hd, 'hood_roller_3', HP, 'hood_roller_upper');
+      // ---- skin: a picture uploaded in the game's CAD panel (tools/ext-cad.js, "Grapefruit skin") goes on the intake's end panel and rides the slide ----
+      var skinInfo = globalThis.__nixSkinInfo && globalThis.__nixSkinInfo('7166');
+      if (skinInfo) { if (skinInfo.kind === 'pumpkin') __thunderPumpkin(Sg, skinInfo); else if (skinInfo.name) __thunderSkin(Sg, Std, skinInfo); }
       var hoodAxis = (function () { var i = idx('hood'), j = i >= 0 && jointOf(i); var a = (j && j.axis) || [0, 0, -1]; return V(a[0], a[1], a[2]).normalize(); })();
       // ---- swerve modules ----
       var swerves = [];

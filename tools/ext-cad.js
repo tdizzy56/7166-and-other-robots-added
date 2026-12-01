@@ -20,6 +20,13 @@
   window.__nixCadLoad = function (n) { n = String(n); var key = n + ':' + ((idx[n] && idx[n].at) || 0); if (!cache[key]) cache[key] = tx('readonly', function (st) { return st.get(n); }); return cache[key]; };
   // read the saved models ahead of time, so a CAD robot is drawn as soon as it is picked
   try { setTimeout(function () { Object.keys(idx).forEach(function (n) { window.__nixCadLoad(n).catch(function () { }); }); }, 1500); } catch (e) { }
+  // skins: a picture file per team, put on the robot by its renderer (only 7166 for now: mods/thunder-render.js puts it on the intake).
+  // The file is kept as it is in the same store under "skin:<team>"; localStorage "nixSkin" holds name, size, glow and when it was saved.
+  var readSkins = function () { try { return JSON.parse(localStorage.getItem('nixSkin') || '{}') || {}; } catch (e) { return {}; } };
+  var skins = readSkins(), saveSkins = function () { try { localStorage.setItem('nixSkin', JSON.stringify(skins)); } catch (e) { } }, skinCache = {};
+  window.__nixSkinInfo = function (n) { try { if (localStorage.getItem('nixModsOff') === '1') return null; } catch (e) { } var k = skins[String(n)]; return k && k.kind !== 'none' ? k : null; };
+  window.__nixSkinLoad = function (n) { n = String(n); var key = n + ':' + ((skins[n] && skins[n].at) || 0); if (!skinCache[key]) skinCache[key] = tx('readonly', function (st) { return st.get('skin:' + n); }); return skinCache[key]; };
+  try { setTimeout(function () { Object.keys(skins).forEach(function (n) { window.__nixSkinLoad(n).catch(function () { }); }); }, 1500); } catch (e) { }
 
   // ---- the converter ----
   var HW = /BHCS|SHCS|FHCS|button head|socket head|countersunk|screw|bolt|washer|\bnut\b|locknut|spacer|rivet|retaining ring|e-clip|snap ring|set screw|\bpin\b|bushing|zip tie|wire|cable|connector|\bplug\b|shaft collar|\bkey\b|shim|bearing|origin cube/i;
@@ -143,6 +150,43 @@
       var rm = el('button', null, 'Remove'); rm.onclick = function () { delete idx[k]; saveIdx(); tx('readwrite', function (st) { return st.delete(k); }).catch(function () { }); render(); }; row.appendChild(rm); list.appendChild(row); });
     card.appendChild(list);
     card.appendChild(el('div', 'nc-foot', 'Up axis and turn changes show the next time the robot is drawn (re-pick it or reload). Export from Onshape: right-click the assembly tab → Export → glTF (binary .glb).'));
+    // ---- Grapefruit (7166) skin: the game's carved pumpkin, or your own picture, on the front of the intake ----
+    var sh = el('div', 'nc-head'); sh.style.borderTop = '1px solid #28282c'; sh.appendChild(el('h3', null, 'Grapefruit (7166) skin')); card.appendChild(sh);
+    card.appendChild(el('div', 'nc-sub', 'Dress up the front of 7166’s intake (it moves with the intake). Carved pumpkin is the game’s own Halloween jack-o’-lantern panel, lit from inside. Or add your own picture file (PNG, JPG, WebP, GIF or SVG; a PNG with a see-through background looks like a sticker). Saved on this computer only.'));
+    var cur = skins['7166'] || {}, sf = el('div', 'nc-form');
+    var kind = el('select'); opt(kind, 'none', 'None (as built)', cur.kind ? cur.kind : (cur.name ? 'picture' : 'none')); opt(kind, 'pumpkin', 'Carved pumpkin', cur.kind); opt(kind, 'picture', 'My picture', cur.kind ? cur.kind : (cur.name ? 'picture' : ''));
+    var face = el('select'); [['classic', 'Classic'], ['toothy', 'Toothy'], ['angry', 'Angry'], ['happy', 'Happy'], ['shocked', 'Shocked']].forEach(function (f2) { opt(face, f2[0], f2[1], cur.face || 'classic'); });
+    var colour = el('input'); colour.type = 'color'; colour.value = cur.color || '#ff7518'; colour.style.height = '36px'; colour.style.padding = '2px';
+    var sfile = el('input'); sfile.type = 'file'; sfile.accept = 'image/*,.png,.jpg,.jpeg,.webp,.gif,.svg';
+    var ssize = el('select'); opt(ssize, 0.95, 'Large (fills the panel)', cur.size || 0.95); opt(ssize, 0.75, 'Medium', cur.size); opt(ssize, 0.5, 'Small', cur.size);
+    var sglow = el('select'); opt(sglow, '', 'No', cur.glow ? '1' : ''); opt(sglow, '1', 'Yes (lit up)', cur.glow ? '1' : '');
+    var rows = [['Skin', kind, 'all'], ['Face', face, 'pumpkin'], ['Colour', colour, 'pumpkin'], ['Picture', sfile, 'picture'], ['Glow', sglow, 'picture'], ['Size', ssize, 'some']], labels = [];
+    rows.forEach(function (r) { var lb = el('label', null, r[0]); sf.appendChild(lb); sf.appendChild(r[1]); labels.push([lb, r[1], r[2]]); });
+    if (cur.name) sfile.title = 'Saved: ' + cur.name + ' (choose a file only to change it)';
+    var show = function () { labels.forEach(function (x) { var on = x[2] === 'all' || (x[2] === 'some' ? kind.value !== 'none' : x[2] === kind.value); x[0].style.display = x[1].style.display = on ? '' : 'none'; }); };
+    kind.onchange = show; show();
+    var sgo = el('button', 'nc-go', 'Save skin'), sst = el('div', 'nc-status');
+    var done = function (msg) { saveSkins(); render(); var s2 = panel.querySelectorAll('.nc-status'); s2 = s2[s2.length - 1]; if (s2) s2.textContent = msg; };
+    sgo.onclick = function () {
+      var k = kind.value, fl = sfile.files && sfile.files[0], base = { size: +ssize.value, at: Date.now() };
+      if (k === 'none') { if (skins['7166']) { skins['7166'].kind = 'none'; skins['7166'].at = Date.now(); } done('7166 is back to its built look. Re-pick 7166 (or reload) to see it.'); return; }
+      if (k === 'pumpkin') { skins['7166'] = Object.assign({}, cur, base, { kind: 'pumpkin', face: face.value, color: colour.value }); done('Saved: carved pumpkin (' + face.value + ') on 7166’s intake. Re-pick 7166 (or reload the page) to see it.'); return; }
+      if (!fl) { if (cur.name) { skins['7166'] = Object.assign({}, cur, base, { kind: 'picture', glow: !!sglow.value }); done('Saved: ' + cur.name + ' on 7166’s intake. Re-pick 7166 (or reload) to see it.'); return; } sst.className = 'nc-status err'; sst.textContent = 'Choose the picture file.'; return; }
+      if (fl.size > 20e6) { sst.className = 'nc-status err'; sst.textContent = 'That picture is ' + (fl.size / 1e6).toFixed(0) + ' MB; use one under 20 MB.'; return; }
+      sst.className = 'nc-status'; sst.textContent = 'Saving ' + fl.name + '…';
+      fl.arrayBuffer().then(function (buf) {
+        var type = fl.type || (/\.svg$/i.test(fl.name) ? 'image/svg+xml' : 'image/png');
+        return new Promise(function (res, rej) { var u = URL.createObjectURL(new Blob([buf], { type: type })), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); res({ buf: buf, type: type }); }; im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('that file is not a picture this browser can open')); }; im.src = u; });
+      }).then(function (rec) { return tx('readwrite', function (st) { return st.put(rec, 'skin:7166'); }); }).then(function () {
+        skins['7166'] = Object.assign({}, cur, base, { kind: 'picture', name: fl.name, glow: !!sglow.value }); done('Saved: ' + fl.name + ' on 7166’s intake. Re-pick 7166 (or reload the page) to see it.');
+      }).catch(function (e) { sst.className = 'nc-status err'; sst.textContent = 'Could not save: ' + (e && e.message || e); });
+    };
+    sf.appendChild(sgo); sf.appendChild(sst); card.appendChild(sf);
+    var sl = el('div', 'nc-list'), e7 = skins['7166'], k7 = e7 && (e7.kind || (e7.name ? 'picture' : 'none'));
+    if (e7 && k7 !== 'none') { var row7 = el('div', 'nc-row'); row7.appendChild(el('div', 'n', '7166')); var t7 = el('div', 't'); t7.appendChild(el('b', null, k7 === 'pumpkin' ? 'Carved pumpkin · ' + (e7.face || 'classic') : e7.name)); t7.appendChild(el('small', null, 'on the intake · ' + new Date(e7.at).toLocaleDateString())); row7.appendChild(t7);
+      var rm7 = el('button', null, 'Remove'); rm7.onclick = function () { delete skins['7166']; saveSkins(); tx('readwrite', function (st) { return st.delete('skin:7166'); }).catch(function () { }); render(); }; row7.appendChild(rm7); sl.appendChild(row7); }
+    else sl.appendChild(el('div', 'nc-empty', 'No skin: 7166 looks as built.'));
+    card.appendChild(sl);
   }
   var find = function (re) { var b = [].slice.call(document.querySelectorAll('button')); for (var i = 0; i < b.length; i++) if (re.test((b[i].innerText || '').trim()) && b[i].offsetParent) return b[i]; return null; };
   setInterval(function () {
