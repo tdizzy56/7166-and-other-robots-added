@@ -16,10 +16,10 @@
     return { x: x, y: y, turn: k.turn, intake: k.intake, score: k.score, outtake: k.outtake, climb: k.climb, block: k.block, stow: k.stow, hood: k.hood, fieldRelative: true };
   };
   window.__nixBots.setDriver(function (v, r) {
-    var c = inst[r.id];
-    if (!c || c.team !== r.team || c.alliance !== r.alliance) {
-      c = inst[r.id] = { team: r.team, alliance: r.alliance, shim: { view: null, localId: r.id }, last: 0, out: { x: 0, y: 0, turn: 0 } };
-      c.ai = window.__nixBotAI.make({ game: c.shim });
+    var c = inst[r.id], diff = window.__nixBots.difficulty(r.team);
+    if (!c || c.team !== r.team || c.alliance !== r.alliance || c.diff !== diff) {
+      c = inst[r.id] = { team: r.team, alliance: r.alliance, diff: diff, shim: { view: null, localId: r.id }, last: 0, out: { x: 0, y: 0, turn: 0 } };
+      c.ai = window.__nixBotAI.make({ game: c.shim, settings: { difficulty: diff } });
     }
     var now = performance.now();
     if (now - c.last >= 30) { c.last = now; c.shim.view = viewFor(v, r.id); c.shim.localId = r.id; c.ai.tick(); c.out = convert(c.ai.input(), r.alliance); }

@@ -1,8 +1,15 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.4',
+    version: '0.8.5',
     entries: [
+      { v: '0.8.5', t: 'Bot start positions, rotation and difficulty', items: [
+        'Drag each bot on the starting-spot map to place it anywhere on the field',
+        'Drag a bot\'s dot to set its facing; double-click a bot to reset it',
+        'Positions are saved with the bot list and follow your blue/red alliance',
+        'Pick a difficulty per bot: Max, Pro, Amateur or Rookie',
+        'Bundled bot AI updated to FRSim AI v2.2.9'
+      ] },
       { v: '0.8.4', t: 'New game build and bot AI v2.2.8', items: [
         'Works with the latest FRSim update (graphics, worker and bots patches re-anchored)',
         'Bundled learning bot updated to tdizzy56\'s v2.2.8'

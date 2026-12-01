@@ -39,7 +39,7 @@ cut('  const findRobotConfig = (team) => {', RULE + '  // 2. Field geometry', [
   '',
   ''].join('\n'), 'robot specs');
 // 3. settings and memory: fixed, in memory, nothing saved or imported
-rep("let SETTINGS = { enabled: false, autoReplay: true, explore: true, panelOpen: true, defense: true, autoReady: true, defenseOnly: false, bumpOnly: false, copyPros: true, replicatePros: false };\n  try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (_) {}",
+rep("let SETTINGS = { enabled: false, autoReplay: true, explore: true, panelOpen: true, defense: true, autoReady: true, defenseOnly: false, bumpOnly: false, copyPros: true, replicatePros: false, difficulty: 'max' };\n  try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (_) {}",
   'let SETTINGS = { enabled: true, autoReplay: false, explore: false, panelOpen: false, defense: true, autoReady: false, defenseOnly: false, bumpOnly: false, copyPros: false, replicatePros: false, ...(env.settings || {}) };', 'settings');
 rep('const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (_) {} };', 'const saveSettings = () => {};', 'saveSettings');
 rep('try { MEM = JSON.parse(localStorage.getItem(STORE)); } catch (_) { MEM = null; }', 'MEM = null;', 'loadMem');

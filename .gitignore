@@ -30,3 +30,5 @@ mods/spec-1323.json
 # third-party AI (tdizzy56/FRSIM-ai-by-claude): cloned locally, and the per-bot build generated from it. Neither is committed.
 mods/frsim-ai-src/
 mods/bots/
+# downloaded reference audio (copyrighted; not redistributed)
+tools/sound-ref/
