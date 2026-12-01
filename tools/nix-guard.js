@@ -48,10 +48,15 @@
   const tick = () => {
     const t = document.body ? document.body.innerText || '' : '';
     if (/Robot\s+(10989|484|293|7166)\b/.test(t)) window.__nixActive = true;
+    const FIM = (typeof __nixBundled !== 'undefined' && __nixBundled.fim) || [];   // FIM 2026 field winners (restyled in-game robots)
+    if (FIM.length && new RegExp('Robot\\s+(' + FIM.map(f => f.n).join('|') + ')\\b').test(t)) window.__nixActive = true;
     const other = /\b(multiplayer|ranked|room code|join a room|lobby)\b/i.test(t) && !/single\s*player/i.test(t);
     if (!document.body) return;
     for (const el of document.querySelectorAll('button,[role=button],a,div,li')) {
-      const x = el.innerText || ''; if (x.length > 160 || !/\b(10989|484|293|7166)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE|Red Thunder|Grapefruit)/.test(x)) continue;
+      const x = el.innerText || ''; if (x.length > 160) continue;
+      const fimHit = FIM.find(f => new RegExp('\\b' + f.n + '\\b').test(x) && x.indexOf(f.name) >= 0);
+      if (fimHit) { const cfg2 = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide2 = other || cfg2.fim === false; if (el.dataset.nixHidden !== (hide2 ? '1' : '0')) { el.dataset.nixHidden = hide2 ? '1' : '0'; el.style.display = hide2 ? 'none' : ''; } continue; }
+      if (!/\b(10989|484|293|7166)\b/.test(x) || !/(NIX|Phoenix|BLAST|Bruiser|Roboforce|SPIKE|Red Thunder|Grapefruit)/.test(x)) continue;
       const robot = /\b10989\b/.test(x) ? 'phoenix' : /\b293\b/.test(x) ? 'spike' : /\b7166\b/.test(x) ? 'thunder' : 'bruiser', cfg = (() => { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } })(), hide = other || cfg[robot] === false || (robot === 'spike' && !document.documentElement.hasAttribute('data-nix-settings'));   // SPIKE stays hidden until the saved settings are known
       if (el.dataset.nixHidden !== (hide ? '1' : '0')) { el.dataset.nixHidden = hide ? '1' : '0'; el.style.display = hide ? 'none' : ''; }
     }
