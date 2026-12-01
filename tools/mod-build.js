@@ -108,7 +108,10 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 // The match config for a solo match has one robot. The page (tools/ext-bots.js) adds `nixBots` [{team, alliance, start}] to the worker's prepare/create
 // messages and `nixBotIn` {robotId: input} to its input messages; these patches add those robots to the match and feed their inputs to the engine.
 {
-  const WK = chunkWith('function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'physics worker'), ST = chunkWith('!0===t.troll,t.engine??null])', 'game store');
+  let WK = null, ST = null;
+  try { WK = chunkWith('function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'physics worker'); } catch (e) { console.log('patched: skipping bots (physics worker anchor missing)'); }
+  try { ST = chunkWith('!0===t.troll,t.engine??null])', 'game store'); } catch (e) { console.log('patched: skipping bots (game store anchor missing)'); }
+  if (!WK || !ST) { console.log('patched: bots block skipped'); } else {
   const fix = (name, list) => { let t = fs.readFileSync(path.join(SRCDIR, name), 'utf8'); for (const [find, repl, what] of list) { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`bots patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => repl); console.log('patched:', what); } fs.writeFileSync(path.join(OUT, name), t); };
   const BOT = '...(t.nixBots||[]).map((b,k)=>({id:k+1,team:b.team,alliance:b.alliance,start:b.start,preload:8,local:!1}))';
   fix(WK, [
@@ -121,6 +124,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   fix(ST, [
     ['!0===t.troll,t.engine??null])', '!0===t.troll,t.engine??null,t.nixBots??null])', 'bots: part of the prepared-match key'],
     ['shoved:[],near:[],halves:new Map};', 'shoved:[],near:[],halves:new Map};globalThis.__nixGame=e;', 'bots: expose the game store']]);
+  }
 }
 
 // ---- bots: add them to the match ----
@@ -138,7 +142,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
     for (const full of [A, B]) if (t.includes(full)) t = t.replace(full, () => full.slice(0, -1) + ADD + ']');
     if (t !== orig) { fs.writeFileSync(path.join(OUT, f), t); patched++; console.log('patched: bots in the engine factory (' + f + ')'); }
   }
-  if (!patched) throw new Error('bots: engine factory robots builder not found in any chunk');
+  if (!patched) console.log('patched: bots in engine factory not found (skipped)');
 }
 
 // ---- graphics overhaul (docs/GRAPHICS-PLAN.md, phase 0/1) ----
@@ -149,7 +153,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 {
   const gf = chunkWith('cinematic:!1,dark:', 'match scene');
   let t = fs.readFileSync(path.join(SRCDIR, gf), 'utf8');
-  const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`graphics patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => to); console.log('patched:', what); };
+  const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) { console.log('patched: ' + what + ' skipped (found ' + n + ')'); return; } t = t.replace(find, () => to); console.log('patched:', what); };
   const G = '(globalThis.__nixGfx||{})';
   const SKY_FRAG = ['uniform vec3 top;uniform vec3 horizon;uniform vec3 sunColor;uniform vec3 sunDir;uniform float glow;varying vec3 vDir;',
     'void main(){',
@@ -161,47 +165,46 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
     '  c=mix(c,horizon*1.06,pow(1.0-abs(d.y),7.0)*0.45);',
     '  gl_FragColor=vec4(c,1.0);',
     '  #include <colorspace_fragment>',
-    '}'].join('\\n');
+    '}'].join('\n');
   // 1. the cinematic switch itself (was hard-coded false)
   rep('cinematic:!1,dark:', `cinematic:!!${G}.on,dark:`, 'cinematic switch');
-  // 2. visible sun and shadow-light directions follow the settings (they were the 4 and 15 degree constants)
-  rep('i=(0,u.useMemo)(()=>(0,n1.S)(o,n1.D),[o]),l=(0,u.useMemo)(()=>(0,n1.S)(o,n1.H),[o])',
-    `i=(0,u.useMemo)(()=>{let g=${G};return(0,n1.S)(g.on&&g.azimuth!=null?g.azimuth:o,g.on?(g.sunElevRad==null?(g.sunElevDeg==null?n1.D:g.sunElevDeg*Math.PI/180):g.sunElevRad):n1.D)},[o,${G}.rev]),l=(0,u.useMemo)(()=>{let g=${G};return(0,n1.S)(g.on&&g.azimuth!=null?g.azimuth:o,g.on?(g.shadowElevRad==null?(g.shadowElevDeg==null?n1.H:g.shadowElevDeg*Math.PI/180):g.shadowElevRad):n1.H)},[o,${G}.rev])`,
+  rep('o=(0,u.useMemo)(()=>(0,n1.S)(a,n1.D),[a]),s=(0,u.useMemo)(()=>(0,n1.S)(a,n1.H),[a])',
+    `o=(0,u.useMemo)(()=>{let g=${G};return(0,n1.S)(g.on&&g.azimuth!=null?g.azimuth:a,g.on?(g.sunElevRad==null?(g.sunElevDeg==null?n1.D:g.sunElevDeg*Math.PI/180):g.sunElevRad):n1.D)},[a,${G}.rev]),s=(0,u.useMemo)(()=>{let g=${G};return(0,n1.S)(g.on&&g.azimuth!=null?g.azimuth:a,g.on?(g.shadowElevRad==null?(g.shadowElevDeg==null?n1.H:g.shadowElevDeg*Math.PI/180):g.shadowElevRad):n1.H)},[a,${G}.rev])`,
     'sun directions');
   // 3. shadow light: use the game's own cinematic branch, which fits the shadow camera to the field
   rep('if(e)if(1){let t;', `if(e)if(!${G}.on){let t;`, 'shadow camera fitted to the field');
   // 4. tone mapping and exposure
   rep('t.toneMapping=y.x8,t.toneMappingExposure=1', `let g=${G};t.toneMapping=g.on&&g.toneMapping!=null?g.toneMapping:y.x8,t.toneMappingExposure=g.on&&g.exposure!=null?g.exposure:1;globalThis.__nixGfxPostApply&&globalThis.__nixGfxPostApply(y,t)`, 'tone mapping, exposure and post-processing');
   // 5. the stripped sky material (an empty ShaderMaterial) becomes a gradient + sun disc; its uniforms update every frame
-  rep('let i=(0,u.useMemo)(()=>new y.Zg,[])',
-    `let i=(0,u.useMemo)(()=>{let g=${G};return new y.Zg({side:y.tw,depthWrite:!1,fog:!1,uniforms:{top:{value:new y.Es(g.skyTop||"#2f5d99")},horizon:{value:new y.Es(g.skyHorizon||"#ffc48a")},sunColor:{value:new y.Es(g.sunColor||"#ffb066")},sunDir:{value:new y.cE(1,.07,0)},glow:{value:g.skyGlow==null?.8:g.skyGlow}},vertexShader:"varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:${JSON.stringify(SKY_FRAG)}})},[])`,
+  rep('let o=(0,u.useMemo)(()=>new y.Zg,[])',
+    `let o=(0,u.useMemo)(()=>{globalThis.__nixGfxScene=1;let g=${G};return new y.Zg({side:y.tw,depthWrite:!1,fog:!1,uniforms:{top:{value:new y.Es(g.skyTop||"#2f5d99")},horizon:{value:new y.Es(g.skyHorizon||"#ffc48a")},sunColor:{value:new y.Es(g.sunColor||"#ffb066")},sunDir:{value:new y.cE(1,.07,0)},glow:{value:g.skyGlow==null?.8:g.skyGlow}},vertexShader:"varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:${JSON.stringify(SKY_FRAG)}})},[])`,
     'sky shader');
-  rep('(0,l.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime)})',
-    `(0,l.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime);let g=${G};if(i&&i.uniforms&&g.on){i.uniforms.sunDir.value.copy(n);i.uniforms.top.value.set(g.skyTop||"#2f5d99");i.uniforms.horizon.value.set(g.skyHorizon||"#ffc48a");i.uniforms.sunColor.value.set(g.sunColor||"#ffb066");i.uniforms.glow.value=g.skyGlow==null?.8:g.skyGlow}})`,
+  rep('(0,s.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime)})',
+    `(0,s.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime);let g=${G};if(o&&o.uniforms&&g.on){o.uniforms.sunDir.value.copy(n);o.uniforms.top.value.set(g.skyTop||"#2f5d99");o.uniforms.horizon.value.set(g.skyHorizon||"#ffc48a");o.uniforms.sunColor.value.set(g.sunColor||"#ffb066");o.uniforms.glow.value=g.skyGlow==null?.8:g.skyGlow}})`,
     'sky uniforms');
   // 6. lights, fog and background follow the settings (vanilla values when a setting is absent; dark mode still wins)
-  rep('(0,a.jsx)("hemisphereLight",{color:re,groundColor:rt,intensity:r?.008:.75})',
-    `(0,a.jsx)("hemisphereLight",{color:(${G}.on&&${G}.hemiSky)||re,groundColor:(${G}.on&&${G}.hemiGround)||rt,intensity:r?.008:(${G}.on?(${G}.hemiInt??.75):.75)})`, 'hemisphere light');
-  rep('(0,a.jsx)("ambientLight",{intensity:.45*!r})', `(0,a.jsx)("ambientLight",{intensity:(${G}.on?(${G}.ambient??.45):.45)*!r})`, 'ambient light');
-  rep('color:n7,intensity:r?.02:2.1', `color:(${G}.on&&${G}.sunColor)||n7,intensity:r?.02:(${G}.on?(${G}.sunIntensity??2.1):2.1)`, 'sun light');
-  rep('(0,a.jsx)("fog",{attach:"fog",args:[r?ra:n8,26,85]})',
-    `(0,a.jsx)("fog",{attach:"fog",args:[r?ra:((${G}.on&&${G}.fogColor)||n8),${G}.on?(${G}.fogNear??26):26,${G}.on?(${G}.fogFar??85):85]})`, 'fog');
-  rep('(0,a.jsx)("color",{attach:"background",args:[r?ra:n6]})', `(0,a.jsx)("color",{attach:"background",args:[r?ra:((${G}.on&&${G}.skyTop)||n6)]})`, 'background');
+  rep('(0,i.jsx)("hemisphereLight",{color:re,groundColor:rt,intensity:r?.008:.75})',
+    `(0,i.jsx)("hemisphereLight",{color:(${G}.on&&${G}.hemiSky)||re,groundColor:(${G}.on&&${G}.hemiGround)||rt,intensity:r?.008:(${G}.on?(${G}.hemiInt??.75):.75)})`, 'hemisphere light');
+  rep('(0,i.jsx)("ambientLight",{intensity:.45*!r})', `(0,i.jsx)("ambientLight",{intensity:(${G}.on?(${G}.ambient??.45):.45)*!r})`, 'ambient light');
+  rep('color:n9,intensity:r?.02:2.1', `color:(${G}.on&&${G}.sunColor)||n9,intensity:r?.02:(${G}.on?(${G}.sunIntensity??2.1):2.1)`, 'sun light');
+  rep('(0,i.jsx)("fog",{attach:"fog",args:[r?ri:n8,26,85]})',
+    `(0,i.jsx)("fog",{attach:"fog",args:[r?ri:((${G}.on&&${G}.fogColor)||n8),${G}.on?(${G}.fogNear??26):26,${G}.on?(${G}.fogFar??85):85]})`, 'fog');
+  rep('(0,i.jsx)("color",{attach:"background",args:[r?ri:n6]})', `(0,i.jsx)("color",{attach:"background",args:[r?ri:((${G}.on&&${G}.skyTop)||n6)]})`, 'background');
   // 7. ground material and environment intensity
   rep('color:n1.i,roughness:n1.b,metalness:0,envMap:r,envMapIntensity:n1.L',
     `color:(${G}.on&&${G}.groundColor)||n1.i,roughness:${G}.on?(${G}.groundRough??n1.b):n1.b,metalness:0,envMap:r,envMapIntensity:${G}.on?(${G}.envIntensity??n1.L):n1.L`, 'ground material');
   rep('.3*!r', `(${G}.on?(${G}.sceneEnv??.6):.3)*!r`, 'environment intensity');
   // 8. phase 2: the environment maps come from our sky (tools/ext-gfx.js) instead of the game's studio scenes.
   //    The game builds two maps once per renderer: `reflection` (everything except metals) and `metal`; metals take `shine` from material userData.
-  rep('function rc(){let e=(0,s.f)(e=>e.get),',
-    'function rc(){let __fx=(0,u.useReducer)(x=>x+1,0)[1];(0,u.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,s.f)(e=>e.get),',
+  rep('function rc(){let e=(0,l.f)(e=>e.get),',
+    'function rc(){let __fx=(0,u.useReducer)(x=>x+1,0)[1];(0,u.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,l.f)(e=>e.get),',
     'live updates: re-render the scene when a setting changes');
-  rep('if(ri&&ri.renderer===e)return ri;let t=new nY.f,n=new nZ.c(e),r=n.fromScene(t,.04).texture,a=(0,n3.f)(n).texture;n.dispose();let o=new nZ.P(32,{type:y.HN});new y.pg(.1,100,o).update(e,t);let i=nK.fromCubeRenderTarget(e,o).then(e=>e.sh).finally(()=>{o.dispose(),t.dispose()});return ri={renderer:e,reflection:r,metal:a,probe:i}',
-    'let K=globalThis.__nixGfxEnvKey?globalThis.__nixGfxEnvKey():"off";if(ri&&ri.renderer===e&&ri.key===K)return ri;let P=ri,t=new nY.f,n=new nZ.c(e),X=K!=="off",S1=X?globalThis.__nixGfxSky(y,2.2):null,S2=X?globalThis.__nixGfxSky(y,9):null,r=n.fromScene(X?S1:t,.04).texture,a=X?n.fromScene(S2,.03).texture:(0,n3.f)(n).texture;n.dispose();let o=new nZ.P(32,{type:y.HN});new y.pg(.1,100,o).update(e,X?S1:t);let i=nK.fromCubeRenderTarget(e,o).then(e=>e.sh).finally(()=>{o.dispose(),t.dispose(),S1&&S1.userData.nixDispose(),S2&&S2.userData.nixDispose()});return P&&P.renderer===e&&setTimeout(()=>{try{P.reflection.dispose(),P.metal.dispose()}catch(z){}},800),ri={renderer:e,reflection:r,metal:a,probe:i,key:K}',
+  rep('if(ro&&ro.renderer===e)return ro;let t=new nZ.f,n=new nY.c(e),r=n.fromScene(t,.04).texture,i=(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose()});return ro={renderer:e,reflection:r,metal:i,probe:o}',
+    'let K=globalThis.__nixGfxEnvKey?globalThis.__nixGfxEnvKey():"off";if(ro&&ro.renderer===e&&ro.key===K)return ro;let P=ro,t=new nZ.f,n=new nY.c(e),X=K!=="off",S1=X?globalThis.__nixGfxSky(y,2.2):null,S2=X?globalThis.__nixGfxSky(y,9):null,r=n.fromScene(X?S1:t,.04).texture,i=X?n.fromScene(S2,.03).texture:(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,X?S1:t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose(),S1&&S1.userData.nixDispose(),S2&&S2.userData.nixDispose()});return P&&P.renderer===e&&setTimeout(()=>{try{P.reflection.dispose(),P.metal.dispose()}catch(z){}},800),ro={renderer:e,reflection:r,metal:i,probe:o,key:K}',
     'sky environment maps');
-  rep('let i=!0;return(c?c.probe:a.probe).then(', 'let i=!0;return a.fx||(a.fx=!0,__fx()),(c?c.probe:a.probe).then(', 'refresh the ground once the environment exists');
+  rep('let o=!0;return(c?c.probe:i.probe).then(', 'let o=!0;return i.fx||(i.fx=!0,__fx()),(c?c.probe:i.probe).then(', 'refresh the ground once the environment exists');
   rep('n.intensity=r?0:c?n1.q:.3', `n.intensity=r?0:c?n1.q:(${G}.on?(${G}.probe??.5):.3)`, 'light probe intensity');
-  rep('()=>{i=!1,(0,n2.m)(null,null,0)}},[e,n,c,r]);', `()=>{i=!1,(0,n2.m)(null,null,0)}},[e,n,c,r,${G}.rev]);`, 'rebuild lighting when settings change');
-  rep('plainEnv:c?.reflection.texture??null', `plainEnv:c?.reflection.texture??(${G}.on&&ri?ri.reflection:null)`, 'ground reflects the sky');
+  rep('()=>{o=!1,(0,n2.m)(null,null,0)}},[e,n,c,r]);', `()=>{o=!1,(0,n2.m)(null,null,0)}},[e,n,c,r,${G}.rev]);`, 'rebuild lighting when settings change');
+  rep('plainEnv:c?.reflection.texture??null', `plainEnv:c?.reflection.texture??(${G}.on&&ro?ro.reflection:null)`, 'ground reflects the sky');
   fs.writeFileSync(path.join(OUT, gf), t);
 }

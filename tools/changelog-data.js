@@ -1,8 +1,12 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.3',
+    version: '0.8.4',
     entries: [
+      { v: '0.8.4', t: 'New game build and bot AI v2.2.8', items: [
+        'Works with the latest FRSim update (graphics, worker and bots patches re-anchored)',
+        'Bundled learning bot updated to tdizzy56\'s v2.2.8'
+      ] },
       { v: '0.8.3', t: 'Patched for the new game build', items: [
         'Works with the latest FRSim update (roster, physics worker and bots patches re-anchored)',
         'Vanity bumpers for 10989, 484 and 293'

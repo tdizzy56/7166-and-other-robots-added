@@ -44,6 +44,7 @@ rep("let SETTINGS = { enabled: false, autoReplay: true, explore: true, panelOpen
 rep('const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (_) {} };', 'const saveSettings = () => {};', 'saveSettings');
 rep('try { MEM = JSON.parse(localStorage.getItem(STORE)); } catch (_) { MEM = null; }', 'MEM = null;', 'loadMem');
 rep('const saveMem = () => { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (_) {} };', 'const saveMem = () => {};', 'saveMem');
+rep("try { B.multiplayer = sessionStorage.getItem('frsimBot.mp') === '1'; } catch (_) { B.multiplayer = false; }", 'B.multiplayer = false;', 'multiplayer memory');
 // 4. virtual keyboard: key presses are read as the bot's input. axis() passes the analog value through, so no key pulsing is needed for movement.
 cut('  const sendKey = (code, down) => {', '  const releaseAll', [
   '  const sendKey = (code, down) => { if (down) held.add(code); else held.delete(code); };',

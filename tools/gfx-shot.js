@@ -99,7 +99,8 @@ async function frameTimes(ev, ms) {
     const info = await s.ev(`(function(){var c=document.createElement('canvas');var gl=c.getContext('webgl2')||c.getContext('webgl');var d=gl&&gl.getExtension('WEBGL_debug_renderer_info');return gl?gl.getParameter(d?d.UNMASKED_RENDERER_WEBGL:gl.RENDERER):'no webgl'})()`).catch(() => 'unknown');
     const after = JSON.parse(await s.ev(`(function(){var S=window.__nixMods||{};return JSON.stringify({chunks:S.chunks||{},errors:(S.errors||[]).slice(0,3)})})()`));
     console.log('sets after the match:', JSON.stringify(after.chunks));
-    const scenePatched = Object.keys(after.chunks).some(k => /^08a891/.test(k) && /^patched/.test(after.chunks[k]));
+    const sceneMarker = await s.ev(`!!window.__nixGfxScene`).catch(() => false);
+    const scenePatched = sceneMarker || Object.keys(after.chunks).some(k => /^1tczjl_b52ugt/.test(k) && /^patched/.test(after.chunks[k]));
     if (PRESETS[preset].on && !scenePatched) throw new Error('the match scene edits were not applied: ' + JSON.stringify(after));
     const report = { preset, config: PRESETS[preset], when: new Date().toISOString(), viewport: { width: size[0], height: size[1], scale }, gpu: info, status: Object.assign({}, statusObj, { after }), setupFrames, matchFrames };
     fs.writeFileSync(path.join(OUT, 'frame-times.json'), JSON.stringify(report, null, 1));

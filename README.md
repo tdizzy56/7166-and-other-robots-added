@@ -81,7 +81,7 @@ Needs Node 22. There are no npm packages.
 
 ```powershell
 node tools/build-all.js                  # local extension -> mods/extension (load unpacked)
-node tools/build-all.js --release 0.8.1  # also writes dist/patches.json and packs .zip / .crx
+node tools/build-all.js --release 0.8.4  # also writes dist/patches.json and packs .zip / .crx
 ```
 
 To run the simulator against a local copy of the game files instead of the live site:
