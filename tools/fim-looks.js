@@ -133,6 +133,20 @@ function hexHoles(x0, x1, y0, y1, rad, gap) {
       out.push(Array.from({ length: 6 }, (_, k) => [r4(x + rad * Math.cos(Math.PI / 6 + k * Math.PI / 3)), r4(y + rad * Math.sin(Math.PI / 6 + k * Math.PI / 3))]));
   return out;
 }
+// filled letters from glyph contours: a contour inside an odd number of others is a hole of the smallest outer contour around it
+function letterShapes(word, place) {
+  const g = DATA.glyphs[word]; if (!g) throw new Error('no glyphs for "' + word + '" in mods/fim/glyphs.json');
+  const polys = g.polys.map(q => q.map(([u, v]) => place(u, v)));
+  const inside = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > pt[1]) !== (yj > pt[1])) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const depth = polys.map((p, i) => polys.reduce((n, q, j) => n + (i !== j && inside(p[0], q) ? 1 : 0), 0));
+  return polys.map((p, i) => depth[i] % 2 ? null : { outline: p, holes: polys.filter((q, j) => depth[j] === depth[i] + 1 && inside(q[0], p)) }).filter(Boolean);
+}
+// text on a side (plane z = const), read from outside: x0 = left end of the text seen from that side, y = baseline, h = letter height
+const textZ = (word, z0, z1, x0, y, h, finish, color, part) => { const w = DATA.glyphs[word].width * h, mir = z0 < 0;
+  return letterShapes(word, (u, v) => [r4(mir ? x0 - u * h : x0 + u * h), r4(y + v * h)]).map(L => sidePlate(z0, z1, L.outline, L.holes, finish, color, part)); };
+// text on an end (plane x = const), read from outside: zl = left end seen from that end
+const textX = (word, x0, x1, zl, y, h, finish, color, part) => { const plus = x0 > 0;
+  return letterShapes(word, (u, v) => [r4(y + v * h), r4(plus ? zl - u * h : zl + u * h)]).map(L => ({ part: part || 'chassis', role: 'look', shape: 'plate', normal: 'x', finish, ...(color ? { color } : {}), outline: L.outline, holes: L.holes, z: [r4(x0), r4(x1)] })); };
 const mi = (team, name, robotName, region, base, primary) => ({ number: team, name, robotName, region, base, colors: { primary, secondary: '#111111', accent: '#ffffff' }, numeral: String(team) });
 
 // ---- 3668 TroBots (Whitmore Lake, MI): two white turret housings side by side at the shooter end, a tall clear hopper, green feeder
@@ -145,10 +159,13 @@ looks[3668] = { ...mi(3668, 'TroBots', '2026 robot', 'Whitmore Lake, MI', 1706, 
     { when: { finish: 'anodised' }, set: { finish: 'aluminium' } },
   ],
   add: [
-    cyl([0.165, 0.475, -0.222], [0, 1, 0], 0.095, 0.07, 'hdpe', '#f4f4f4', 'turret_a', 32),                     // the white turret housings,
-    cyl([0.165, 0.475, 0.222], [0, 1, 0], 0.095, 0.07, 'hdpe', '#f4f4f4', 'turret_b', 32),                      // centred on each turret's pivot
-    cyl([0.165, 0.475, -0.222], [0, 1, 0], 0.06, 0.072, 'black', null, 'turret_a', 24),                         // and their dark tops
-    cyl([0.165, 0.475, 0.222], [0, 1, 0], 0.06, 0.072, 'black', null, 'turret_b', 24),
+    ...[['turret_a', -0.222], ['turret_b', 0.222]].flatMap(([part, z]) => [
+      cyl([0.165, 0.46, z], [0, 1, 0], 0.11, 0.12, 'hdpe', '#f4f4f4', part, 36),                                 // the big white turret housing on each turret's pivot,
+      cyl([0.165, 0.522, z], [0, 1, 0], 0.075, 0.006, 'black', null, part, 28),                                  // its dark top,
+      box([0.2, 0.538, z], [0.06, 0.028, 0.05], 'black', null, part),                                           // and the Limelight on it
+    ]),
+    { part: 'hopper', role: 'look', shape: 'box', finish: 'clear', pos: [-0.09, 0.6, 0], size: [0.46, 0.004, 0.74], rot: [0, 0, 8] },   // slanted clear lid
+    ...[-0.25, -0.15, -0.05, 0.05, 0.15, 0.25].map(z => cyl([0.05, 0.33, z], [0, 0, 1], 0.035, 0.03, 'compliant', '#3fcf4a', 'chassis', 18)),   // green feeder wheels
   ] };
 
 // ---- 6090 Wayland Wildcats (Wayland, MI): silver triangle-lattice side plates, clear hopper, side intake arms, a black panel at the
@@ -164,34 +181,60 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
     box([0.37, 0.35, 0.379], [0.32, 0.012, 0.003], 'accent', '#2bd94a', 'chassis'), box([0.37, 0.35, -0.379], [0.32, 0.012, 0.003], 'accent', '#2bd94a', 'chassis'),
   ].map((b, i) => i >= 2 ? { ...b, rot: [0, 0, 40] } : b) };
 
-// ---- 3538 RoboJackets (Auburn Hills, MI): a tall black box with teal corner posts, white triangular gussets at the corners and a
-// round spindexer top. Base: 4414 (black box, round rotor top, teal trim). ----
+// ---- 3538 RoboJackets (Auburn Hills, MI): central turret over a spindexer like MOTO MOTO, but in a square box like Roboteers': black smoked
+// walls, teal corner posts and top rails, white triangular gussets with hex holes, "RoboJackets" in white on the sides. Base: 4946 (its round
+// clear hopper wall is drawn no more; it stays for physics). ----
 {
-  const tri = (pts) => ({ outline: pts, holes: [circle((pts[0][0] * 2 + pts[1][0]) / 3, (pts[0][1] * 2 + pts[2][1]) / 3, 0.012, 10)] });
-  // on 4414's outer smoked side walls (z +-0.438, x -0.317..0.233, y 0.154..0.546)
-  const corners = [
-    [[-0.31, 0.165], [-0.17, 0.165], [-0.31, 0.3]], [[0.225, 0.165], [0.225, 0.3], [0.085, 0.165]],
-    [[-0.31, 0.54], [-0.31, 0.41], [-0.18, 0.54]], [[0.225, 0.54], [0.095, 0.54], [0.225, 0.41]],
+  const T = '#139fb0', X = 0.397, Z = 0.416, Y0 = 0.16, Y1 = 0.62;
+  const tri = pts => ({ outline: pts, holes: hexHoles(Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1])), 0.011, 0.006)
+    .filter(h => h.every(([x, y]) => { const [[ax, ay], [bx, by], [cx, cy]] = pts, s1 = (bx - ax) * (y - ay) - (by - ay) * (x - ax), s2 = (cx - bx) * (y - by) - (cy - by) * (x - bx), s3 = (ax - cx) * (y - cy) - (ay - cy) * (x - cx); const m = 0.012; return (s1 > 0 && s2 > 0 && s3 > 0) || (s1 < 0 && s2 < 0 && s3 < 0); })) });
+  const corners = [[[-0.37, 0.17], [-0.2, 0.17], [-0.37, 0.34]], [[0.37, 0.17], [0.37, 0.34], [0.2, 0.17]], [[-0.37, 0.6], [-0.37, 0.45], [-0.22, 0.6]], [[0.37, 0.6], [0.22, 0.6], [0.37, 0.45]]];
+  const add = [
+    sidePlate(Z, Z + 0.003, [[-X, Y0], [X, Y0], [X, Y1], [-X, Y1]], [], 'smokedDark'), sidePlate(-Z - 0.003, -Z, [[-X, Y0], [X, Y0], [X, Y1], [-X, Y1]], [], 'smokedDark'),
+    { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'smokedDark', outline: [[Y0, -Z], [Y1, -Z], [Y1, Z], [Y0, Z]], holes: [], z: [X, X + 0.003] },   // the shooter end (the intake end stays open)
+    ...[[X, Z], [X, -Z], [-X, Z], [-X, -Z]].map(([x, z]) => box([x, (Y0 + Y1) / 2, z], [0.03, Y1 - Y0, 0.03], 'anodised', T)),                // teal corner posts
+    box([0, Y1, Z], [2 * X, 0.025, 0.025], 'anodised', T), box([0, Y1, -Z], [2 * X, 0.025, 0.025], 'anodised', T), box([X, Y1, 0], [0.025, 0.025, 2 * Z], 'anodised', T),
   ];
-  const gussets = [];
-  for (const zs of [[0.441, 0.445], [-0.445, -0.441]]) for (const c of corners) { const t = tri(c); gussets.push(sidePlate(zs[0], zs[1], t.outline, t.holes, 'hdpe', '#f2f2f2')); }
-  looks[3538] = { ...mi(3538, 'RoboJackets', '2026 robot', 'Auburn Hills, MI', 4414, '#139fb0'), rules: [], add: gussets };
+  for (const zs of [[Z + 0.003, Z + 0.006], [-Z - 0.006, -Z - 0.003]]) for (const c of corners) { const t = tri(c); add.push(sidePlate(zs[0], zs[1], t.outline, t.holes, 'hdpe', '#f2f2f2')); }
+  add.push(...textZ('RoboJackets', Z + 0.003, Z + 0.006, -0.235, 0.37, 0.053, 'hdpe', '#f2f2f2'), ...textZ('RoboJackets', -Z - 0.006, -Z - 0.003, 0.235, 0.37, 0.053, 'hdpe', '#f2f2f2'));
+  looks[3538] = { ...mi(3538, 'RoboJackets', '2026 robot', 'Auburn Hills, MI', 4946, T),
+    rules: [
+      { when: { part: ['chassis', 'hopper'], shape: 'box', finish: 'clear' }, hide: true },                     // MOTO MOTO's round clear wall
+      { when: { finish: 'accent' }, set: { finish: 'anodised', color: T } },                                     // its red base ring: teal
+      { when: { part: 'bumpers' }, hide: true },                                                                // MOTO MOTO's round bumpers (physics keeps them)
+    ],
+    add: [...add,
+      // square bumpers, in the game's bumper cloth (alliance colour; the numbers are placed by the bumper layout)
+      { part: 'bumpers', role: 'look', shape: 'box', finish: 'cloth', pos: [0, 0.12, 0.453], size: [0.937, 0.113, 0.07], round: 0.02 },
+      { part: 'bumpers', role: 'look', shape: 'box', finish: 'cloth', pos: [0, 0.12, -0.453], size: [0.937, 0.113, 0.07], round: 0.02 },
+      { part: 'bumpers', role: 'look', shape: 'box', finish: 'cloth', pos: [0.4345, 0.12, 0], size: [0.068, 0.113, 0.836], round: 0.02 },
+      { part: 'bumpers', role: 'look', shape: 'box', finish: 'cloth', pos: [-0.4345, 0.12, 0], size: [0.068, 0.113, 0.836], round: 0.02 },
+    ] };
 }
 
-// ---- 2767 Stryke Force (Kalamazoo, MI): a tall clear hopper with black fingers along its top edges, yellow trim and sponsor plate,
-// red bumpers. Base: 2481 (tall clear box). ----
+// ---- 2767 Stryke Force (Kalamazoo, MI): a large corner turret, a tall clear hopper with black fingers along its top edges, black and yellow,
+// the yellow "stryker" plate, red bumpers. Base: 2056 (corner turret); its net is not drawn (none on the robot; it stays for physics). ----
 {
+  const Yl = '#f5c400', TP = [0.133, -0.184];
   const fingers = [];
-  for (const z of [0.463, -0.463]) for (const x of [-0.33, -0.12, 0.09, 0.3]) fingers.push(box([x, 0.72, z], [0.07, 0.09, 0.004], 'black', null, 'hopper'));
-  looks[2767] = { ...mi(2767, 'Stryke Force', '2026 robot', 'Kalamazoo, MI', 2481, '#c8102e'),
+  for (const x of [-0.27, -0.12, 0.03]) fingers.push(box([x, 0.585, 0.378], [0.08, 0.09, 0.004], 'black'), box([x, 0.585, -0.378], [0.08, 0.09, 0.004], 'black'));
+  for (const z of [-0.25, -0.05, 0.15, 0.3]) fingers.push(box([-0.318, 0.585, z], [0.004, 0.09, 0.08], 'black'));
+  looks[2767] = { ...mi(2767, 'Stryke Force', '2026 robot', 'Kalamazoo, MI', 2056, '#c8102e'),
     rules: [
-      { when: { part: 'hopper', finish: 'smoked' }, set: { finish: 'clear' } },
-      { when: { finish: 'accent' }, set: { finish: 'black' } },
+      { when: { part: 'net' }, hide: true },
+      { when: { part: ['turret', 'hood'], finish: 'aluminium' }, set: { finish: 'anodised', color: '#1c1c1e' } },
+      { when: { finish: 'accent' }, set: { finish: 'powder', color: Yl } },
+      { when: { part: 'chassis', finish: 'hdpe' }, set: { finish: 'black' } },
+      { when: { part: 'intake_slide', finish: 'hdpe' }, set: { finish: 'black' } },
     ],
     add: [
+      cyl([TP[0], 0.385, TP[1]], [0, 1, 0], 0.165, 0.022, 'anodised', '#1c1c1e', 'turret', 48),                  // the big turret: a wide black turntable
+      cyl([TP[0], 0.4, TP[1]], [0, 1, 0], 0.168, 0.008, 'powder', Yl, 'turret', 48),                             // with a yellow rim
+      box([TP[0] + 0.02, 0.47, TP[1] - 0.1], [0.24, 0.16, 0.006], 'anodised', '#1c1c1e', 'turret'),             // and tall black turret side plates
+      box([TP[0] + 0.02, 0.47, TP[1] + 0.1], [0.24, 0.16, 0.006], 'anodised', '#1c1c1e', 'turret'),
       ...fingers,
-      box([0.12, 0.2, 0.47], [0.6, 0.03, 0.004], 'powder', '#f5c400'), box([0.12, 0.2, -0.47], [0.6, 0.03, 0.004], 'powder', '#f5c400'),
-      box([0.527, 0.36, 0], [0.004, 0.14, 0.26], 'hdpe', '#f5c400'),
+      box([0.05, 0.27, 0.382], [0.3, 0.12, 0.004], 'hdpe', Yl), ...textZ('stryker', 0.384, 0.386, -0.07, 0.25, 0.045, 'black'),   // the yellow "stryker" plate
+      box([0, 0.17, 0.382], [0.62, 0.025, 0.004], 'powder', Yl), box([0, 0.17, -0.382], [0.62, 0.025, 0.004], 'powder', Yl),
     ] };
 }
 
@@ -204,31 +247,52 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
   ],
   add: [] };
 
-// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI): black smoked walls, a red beam across the top lettered MOMENTUM and two red motor
-// covers, red frame accents. Base: 254 (dark box). ----
-looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 254, '#c8102e'),
-  rules: [ { when: { finish: ['anodised', 'accent', 'powder'] }, set: { finish: 'powder', color: '#c8102e' } } ],
-  add: [
-    box([0.3, 0.56, 0], [0.05, 0.05, 0.66], 'powder', '#c8102e'),
-    box([0.37, 0.6, 0.12], [0.1, 0.07, 0.12], 'powder', '#e0243c'), box([0.37, 0.6, -0.12], [0.1, 0.07, 0.12], 'powder', '#e0243c'),
-  ] };
-
-// ---- 8280 K9.0 Robotics (Detroit, MI): carbon-fibre side plates with a hex pattern, a big roller of blue wheels with brass hubs on top
-// at the shooter end, a yellow hood, purple posts. Base: 1678 (hooded drum shooter). ----
+// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI): a double turret, each turret under a red cover ("m" and "v"); black smoked walls with
+// white sponsor logos, a black beam across the top lettered MOMENTUM in red, red frame accents, red bumpers. Base: 971 (double turret).
+// 971's net is not drawn (none on the robot; it stays for physics). ----
 {
-  const hexPlate = z => sidePlate(z[0], z[1], [[-0.34, 0.16], [0.34, 0.16], [0.34, 0.55], [-0.34, 0.55]], hexHoles(-0.34, 0.34, 0.16, 0.55, 0.028, 0.01), 'carbon');
-  const wheels = []; for (let z = -0.27; z <= 0.2701; z += 0.06) wheels.push(cyl([0.283, 0.477, z], [0, 0, 1], 0.052, 0.034, 'compliant', '#2a5bd7', 'drum', 24));
-  looks[8280] = { ...mi(8280, 'K9.0 Robotics', '2026 robot', 'Detroit, MI', 1678, '#2a5bd7'),
+  const R = '#e0243c';
+  looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
     rules: [
-      { when: { part: 'chassis', shape: 'plate', normal: 'z', absZ: [0.3, 0.37], y: [0.15, 1] }, hide: true },
-      { when: { part: 'hood', finish: 'aluminium' }, set: { finish: 'powder', color: '#f2c200' } },
-      { when: { part: 'drum', finish: 'silicone' }, set: { finish: 'compliant', color: '#2a5bd7' } },
+      { when: { part: 'net' }, hide: true },
+      { when: { finish: 'clear' }, set: { finish: 'smokedDark' } },                                               // black smoked walls
+      { when: { part: ['turret_a', 'turret_b', 'hood_a', 'hood_b'], finish: 'aluminium' }, set: { finish: 'anodised', color: '#1c1c1e' } },
+      { when: { part: 'chassis', shape: 'plate', finish: 'aluminium' }, set: { finish: 'anodised', color: '#202022' } },
     ],
     add: [
-      hexPlate([0.357, 0.361]), hexPlate([-0.361, -0.357]),
+      ...[['turret_a', -0.21], ['turret_b', 0.21]].flatMap(([part, z]) => [
+        box([0.2, 0.545, z], [0.15, 0.07, 0.12], 'powder', R, part),                                              // the red turret covers
+        box([0.2, 0.582, z], [0.15, 0.004, 0.12], 'black', null, part),
+      ]),
+      box([0.02, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                         // the MOMENTUM beam, lettered on both faces
+      ...textX('MOMENTUM', -0.0035, -0.0005, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', 0.0405, 0.0435, 0.16, 0.518, 0.036, 'powder', R),
+      ...[[-0.2, 0.4], [-0.05, 0.27], [0.15, 0.42]].flatMap(([x, y]) => [box([x, y, 0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2'), box([x, y, -0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2')]),   // white logo panels
+      box([-0.318, 0.19, 0], [0.012, 0.05, 0.74], 'powder', R),                                                   // red lip along the front bottom
+      box([0, 0.175, 0.384], [0.62, 0.06, 0.004], 'powder', R), box([0, 0.175, -0.384], [0.62, 0.06, 0.004], 'powder', R),   // the red band along the bottom of the sides
+    ] };
+}
+
+// ---- 8280 K9.0 Robotics (Detroit, MI): carbon-fibre side plates with a hex pattern, a big roller of blue wheels with brass hubs at the top
+// of the shooter end, a yellow hood, yellow spoked gears at the intake end, purple posts. Base: 9785 (arm intake, hooded drum shooter);
+// its pink lattice side plates are replaced by the carbon ones. ----
+{
+  const hexPlate = z => sidePlate(z[0], z[1], [[-0.34, 0.16], [0.36, 0.16], [0.36, 0.55], [-0.34, 0.55]], hexHoles(-0.34, 0.36, 0.16, 0.55, 0.028, 0.01), 'carbon');
+  const wheels = []; for (let z = -0.22; z <= 0.2201; z += 0.055) wheels.push(cyl([0.305, 0.457, z], [0, 0, 1], 0.05, 0.032, 'compliant', '#2a5bd7', 'drum', 24));
+  const gear = z0 => sidePlate(z0, z0 + 0.004, circle(-0.27, 0.25, 0.075, 28), [0, 1, 2, 3, 4].map(k => insetTri([-0.27, 0.25], [r4(-0.27 + 0.065 * Math.cos(k * 1.2566)), r4(0.25 + 0.065 * Math.sin(k * 1.2566))], [r4(-0.27 + 0.065 * Math.cos((k + 1) * 1.2566)), r4(0.25 + 0.065 * Math.sin((k + 1) * 1.2566))], 0.008)), 'powder', '#f2c200');
+  looks[8280] = { ...mi(8280, 'K9.0 Robotics', '2026 robot', 'Detroit, MI', 9785, '#2a5bd7'),
+    rules: [
+      { when: { part: 'chassis', shape: 'plate', normal: 'z', finish: 'powder', absZ: [0.25, 0.4] }, hide: true },     // 9785's pink lattice side plates
+      { when: { part: 'hood', finish: ['powder', 'aluminium'] }, set: { finish: 'powder', color: '#f2c200' } },        // yellow hood
+      { when: { part: 'drum' }, set: { finish: 'compliant', color: '#2a5bd7' } },
+      { when: { finish: 'powder' }, set: { finish: 'anodised', color: '#1c1c1e' } },                                    // the rest of the pink: dark
+      { when: { finish: 'accent' }, set: { finish: 'black' } },
+    ],
+    add: [
+      hexPlate([0.376, 0.38]), hexPlate([-0.38, -0.376]),
       ...wheels,
-      cyl([0.283, 0.477, 0.31], [0, 0, 1], 0.036, 0.02, 'brass', null, 'drum'), cyl([0.283, 0.477, -0.31], [0, 0, 1], 0.036, 0.02, 'brass', null, 'drum'),
-      box([0.33, 0.35, 0.33], [0.02, 0.36, 0.02], 'accent', '#5b3fd1'), box([0.33, 0.35, -0.33], [0.02, 0.36, 0.02], 'accent', '#5b3fd1'),
+      cyl([0.305, 0.457, 0.25], [0, 0, 1], 0.036, 0.02, 'brass', null, 'drum'), cyl([0.305, 0.457, -0.25], [0, 0, 1], 0.036, 0.02, 'brass', null, 'drum'),
+      box([0.37, 0.35, 0.33], [0.02, 0.36, 0.02], 'accent', '#5b3fd1'), box([0.37, 0.35, -0.33], [0.02, 0.36, 0.02], 'accent', '#5b3fd1'),
+      gear(0.381), gear(-0.385),
     ] };
 }
 
@@ -236,7 +300,9 @@ looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 254, '#c
 // bumpers. Base: 7769 (compact box; its team-coloured panels take this robot's dark primary colour). ----
 {
   const wheels = []; for (let z = -0.27; z <= 0.2701; z += 0.06) wheels.push(cyl([-0.265, 0.233, z], [0, 0, 1], 0.045, 0.03, 'compliant', '#45d14a', 'intake_roller', 20));
-  looks[7197] = { ...mi(7197, 'Mountie Megabots', '2026 robot', 'Jackson, MI', 7769, '#2a2a2e'), vanityCloth: '#151515', rules: [], add: wheels };
+  const slot = [...Array.from({ length: 9 }, (_, i) => [r4(-0.14 + 0.025 * Math.cos(Math.PI / 2 + i * Math.PI / 8)), r4(0.0 + 0.025 * Math.sin(Math.PI / 2 + i * Math.PI / 8))]), ...Array.from({ length: 9 }, (_, i) => [r4(0.14 + 0.025 * Math.cos(-Math.PI / 2 + i * Math.PI / 8)), r4(0.0 + 0.025 * Math.sin(-Math.PI / 2 + i * Math.PI / 8))])];
+  const top = { part: 'chassis', role: 'look', shape: 'plate', normal: 'y', finish: 'aluminium', outline: [[-0.3, -0.2], [0.3, -0.2], [0.3, 0.2], [-0.3, 0.2]].map(([z, x]) => [z, r4(x + 0.12)]), holes: [slot.map(([z, x]) => [z, r4(x + 0.12)])], z: [0.6, 0.606] };   // top plate with the handle slot
+  looks[7197] = { ...mi(7197, 'Mountie Megabots', '2026 robot', 'Jackson, MI', 7769, '#2a2a2e'), vanityCloth: '#151515', rules: [], add: [...wheels, top] };
 }
 
 // ---- 4327 Q Branch (Battle Creek, MI): black front panels, a net over the hopper, grey rollers, and a pair of pink googly eyes on the
@@ -247,7 +313,9 @@ looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 254, '#c
     endDisc(0.36, 0.364, 0.3, z, 0.07, 'powder', '#ff2fa0'),
     endDisc(0.364, 0.367, 0.3, z, 0.053, 'hdpe', '#ffffff'),
     endDisc(0.367, 0.37, 0.288, z - Math.sign(z) * 0.012, 0.025, 'black'));
-  looks[4327] = { ...mi(4327, 'Q Branch', '2026 robot', 'Battle Creek, MI', 7558, '#1f3fa8'), rules: [], add: eyes };
+  const fins = [-0.25, -0.15, -0.05, 0.05, 0.15, 0.25].map(z => box([0.352, 0.47, z], [0.004, 0.11, 0.035], 'black'));
+  const xs = [0.357, -0.357].flatMap(z => [45, -45].map(a => ({ part: 'chassis', role: 'look', shape: 'box', finish: 'powder', color: '#ff2fa0', pos: [0.25, 0.32, z], size: [0.09, 0.018, 0.004], rot: [0, 0, a] })));
+  looks[4327] = { ...mi(4327, 'Q Branch', '2026 robot', 'Battle Creek, MI', 7558, '#1f3fa8'), rules: [], add: [...eyes, ...fins, ...xs] };
 }
 
 // Every block goes to the game's physics engine too (even drawn-only ones), which rejects anything off its schema and then fails the whole
