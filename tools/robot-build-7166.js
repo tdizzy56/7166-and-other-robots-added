@@ -28,7 +28,15 @@ function accessor(ai) { const a = g.accessors[ai], bv = g.bufferViews[a.bufferVi
 // Team colour choice: every orange part in the CAD (frame rails, drum hubs, roller bits, brackets) is black on the robot.
 const hsv = c => { const [r, g2, b] = c, mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), d = mx - mn; let h = 0; if (d > 0) { if (mx === r) h = 60 * (((g2 - b) / d) % 6); else if (mx === g2) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g2) / d + 4); } if (h < 0) h += 360; return [h, mx ? d / mx : 0, mx]; };
 const isOrange = c => { const [h, s, v] = hsv(c); return h >= 12 && h <= 50 && s >= 0.6 && v >= 0.55; };
-const BLACK = [20, 20, 20];
+const BLACK = [20, 20, 20], RED = [205, 28, 30], DARK = [38, 38, 40];
+// Colours from the team's photos where the CAD differs: the top launcher roller (next to the hopper) is red, the hopper/intake frame
+// (white in the CAD) is black like the rest of the hopper box, and the belly pan (light blue in the CAD) is dark.
+function recolour(p, prims) {
+  const full = p.path.join(' > ');
+  if (/Configurable Roller Assembly <6>/.test(full) && /^(Silicone Grip|Polycarbonate Tube)$/.test(p.nm)) return prims.map(x => ({ ...x, color: RED, alpha: 1 }));
+  if (/offseason/.test(p.path[1] || '')) return prims.map(x => (Math.min(...x.color) > 215 ? { ...x, color: BLACK } : x));
+  if (/Drivetrain/.test(p.path[1] || '') && p.nm === 'Part 17') return prims.map(x => ({ ...x, color: DARK }));
+  return prims; }
 const meshCache = new Map();
 function meshData(mi) { let m = meshCache.get(mi); if (m) return m; m = g.meshes[mi].primitives.map(p => { const pos = accessor(p.attributes.POSITION), idx = p.indices != null ? accessor(p.indices) : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
     const mt = p.material != null ? g.materials[p.material] : null, c = (mt && mt.pbrMetallicRoughness && mt.pbrMetallicRoughness.baseColorFactor) || [0.6, 0.6, 0.6, 1]; return { pos, idx, color: isOrange(c) ? BLACK : c.slice(0, 3).map(v => Math.round(v * 255)), alpha: c[3] }; }); meshCache.set(mi, m); return m; }
@@ -100,7 +108,7 @@ for (const p of kept) { const gname = classify(p.path, p.nm, p.bx, p.see); if (!
   { const wm = /^swerve(\d)_wheel$/.exec(gname); if (wm) { const lb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of g.meshes[p.mi].primitives) { const a = g.accessors[q.attributes.POSITION]; for (let k = 0; k < 3; k++) { lb[k] = Math.min(lb[k], a.min[k]); lb[k + 3] = Math.max(lb[k + 3], a.max[k]); } }
     const ext = [lb[3] - lb[0], lb[4] - lb[1], lb[5] - lb[2]], ak = ext.indexOf(Math.min(...ext)), W = p.W, lc = [0, 1, 2].map(k => (lb[k] + lb[k + 3]) / 2);   // the wheel's own frame: its thinnest extent is the axle
     const cen = [0, 1, 2].map(a => (W[a] * lc[0] + W[4 + a] * lc[1] + W[8 + a] * lc[2] + W[12 + a]) * 1000), ax = [W[ak * 4], W[ak * 4 + 1], W[ak * 4 + 2]], L = Math.hypot(...ax);
-    wheelPose[wm[1]] = { centre: cen.map(v => +v.toFixed(1)), thin: ax.map(v => +(v / L).toFixed(4)), radiusMm: +(Math.max(...ext.filter((_, k) => k !== ak)) * 500).toFixed(1) }; } } where[gname] = (where[gname] || 0) + 1; const pr = meshData(p.mi);
+    wheelPose[wm[1]] = { centre: cen.map(v => +v.toFixed(1)), thin: ax.map(v => +(v / L).toFixed(4)), radiusMm: +(Math.max(...ext.filter((_, k) => k !== ak)) * 500).toFixed(1) }; } } where[gname] = (where[gname] || 0) + 1; const pr = recolour(p, meshData(p.mi));
   partNames.push((p.path[1] ? p.path[1] + ' > ' : '') + p.nm); addPart(grp(gname), pr, p.W, /glass$/.test(gname) ? 1 : 0, partNames.length - 1, HEAVY.test(p.nm) || HEAVY.test(p.path.join('>'))); }
 
 // ---- axes ----
