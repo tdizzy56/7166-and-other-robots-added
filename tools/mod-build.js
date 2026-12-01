@@ -105,8 +105,9 @@ function nixRange(t) {
   t = t.replace(a1, () => 'this.hub=i.R[e],this.nixCap=t.number===10989}').replace(a2, () => 'setShotConditions(t,e){if(this.nixCap){let c=u(' + R.maxM + ')*(1+i.b/100);t>c&&(t=c)}this.flywheel.desiredRpm=t,');
   fs.writeFileSync(path.join(OUT, bc), t); console.log('patched: shot power cap at ' + R.maxM + ' m (' + bc + ')'); }
 // the player-input chunk: per-team 'shooting limits' (speed and turn percent while the shoot key is held). Team 10989 defaults to the code's kShootDriveScale.
-{ const SL = /function b\(e\)\{return (\w)\(\)\[String\(e\)\]\?\?h\}/, ibs = FILES.filter(f => SL.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (ibs.length !== 1) throw new Error('shooting limit chunk: expected 1, found ' + ibs.length); const ib = ibs[0];  const GN = SL.exec(fs.readFileSync(path.join(SRCDIR, ib), 'utf8'))[1]; let t = fs.readFileSync(path.join(SRCDIR, ib), 'utf8'); const find = 'function b(e){return ' + GN + '()[String(e)]??h}', n = t.split(find).length - 1; if (n !== 1) throw new Error('shoot-limit patch: expected 1 match, found ' + n);
-  t = t.replace(find, () => 'function b(e){return ' + GN + '()[String(e)]??(e===10989?{speed:' + spec.shootLimit.speed + ',turn:' + spec.shootLimit.turn + '}:h)}'); t = nixRange(t); fs.writeFileSync(path.join(OUT, ib), t); console.log('patched: shooting limit for 10989 (' + ib + ')'); }
+{ const SL = /function ([\w$]{1,3})\(e\)\{return ([\w$]{1,3})\(\)\[String\(e\)\]\?\?([\w$]{1,3})\}/, ibs = FILES.filter(f => SL.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (ibs.length !== 1) throw new Error('shooting limit chunk: expected 1, found ' + ibs.length); const ib = ibs[0];   // minified names change between game builds (b -> y in 11d2d6aa): match by shape
+  const [, FN, GN, HN] = SL.exec(fs.readFileSync(path.join(SRCDIR, ib), 'utf8')); let t = fs.readFileSync(path.join(SRCDIR, ib), 'utf8'); const find = 'function ' + FN + '(e){return ' + GN + '()[String(e)]??' + HN + '}', n = t.split(find).length - 1; if (n !== 1) throw new Error('shoot-limit patch: expected 1 match, found ' + n);
+  t = t.replace(find, () => 'function ' + FN + '(e){return ' + GN + '()[String(e)]??(e===10989?{speed:' + spec.shootLimit.speed + ',turn:' + spec.shootLimit.turn + '}:' + HN + ')}'); t = nixRange(t); fs.writeFileSync(path.join(OUT, ib), t); console.log('patched: shooting limit for 10989 (' + ib + ')'); }
 console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 
 // ---- vanity bumpers: add 10989 (Phoenix), 484 (Bruiser) and 293 (SPIKE) to the vanity bumper table ----
@@ -166,6 +167,8 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   const gf = chunkWith('cinematic:!1,dark:', 'match scene');
   let t = fs.readFileSync(path.join(SRCDIR, gf), 'utf8');
   const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) { console.log('patched: ' + what + ' skipped (found ' + n + ')'); return; } t = t.replace(find, () => to); console.log('patched:', what); };
+  // the same, found by shape: minified names in these anchors change between game builds (rc -> rf, n2 -> n5 in build 11d2d6aa)
+  const repRe = (re, to, what) => { const hits = t.match(new RegExp(re.source, 'g')) || []; if (hits.length !== 1) { console.log('patched: ' + what + ' skipped (found ' + hits.length + ')'); return; } t = t.replace(re, (...m) => to(...m)); console.log('patched:', what); };
   const G = '(globalThis.__nixGfx||{})';
   const SKY_FRAG = ['uniform vec3 top;uniform vec3 horizon;uniform vec3 sunColor;uniform vec3 sunDir;uniform float glow;varying vec3 vDir;',
     'void main(){',
@@ -208,15 +211,15 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   rep('.3*!r', `(${G}.on?(${G}.sceneEnv??.6):.3)*!r`, 'environment intensity');
   // 8. phase 2: the environment maps come from our sky (tools/ext-gfx.js) instead of the game's studio scenes.
   //    The game builds two maps once per renderer: `reflection` (everything except metals) and `metal`; metals take `shine` from material userData.
-  rep('function rc(){let e=(0,l.f)(e=>e.get),',
-    'function rc(){let __fx=(0,u.useReducer)(x=>x+1,0)[1];(0,u.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,l.f)(e=>e.get),',
+  repRe(/function ([\w$]{1,3})\(\)\{let e=\(0,([\w$]{1,2})\.f\)\(e=>e\.get\),(?=[\w$]{1,2}=\(0,([\w$]{1,2})\.useRef\))/,
+    (m0, fn, st, R) => 'function ' + fn + '(){let __fx=(0,' + R + '.useReducer)(x=>x+1,0)[1];(0,' + R + '.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,' + st + '.f)(e=>e.get),',
     'live updates: re-render the scene when a setting changes');
   rep('if(ro&&ro.renderer===e)return ro;let t=new nZ.f,n=new nY.c(e),r=n.fromScene(t,.04).texture,i=(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose()});return ro={renderer:e,reflection:r,metal:i,probe:o}',
     'let K=globalThis.__nixGfxEnvKey?globalThis.__nixGfxEnvKey():"off";if(ro&&ro.renderer===e&&ro.key===K)return ro;let P=ro,t=new nZ.f,n=new nY.c(e),X=K!=="off",S1=X?globalThis.__nixGfxSky(y,2.2):null,S2=X?globalThis.__nixGfxSky(y,9):null,r=n.fromScene(X?S1:t,.04).texture,i=X?n.fromScene(S2,.03).texture:(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,X?S1:t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose(),S1&&S1.userData.nixDispose(),S2&&S2.userData.nixDispose()});return P&&P.renderer===e&&setTimeout(()=>{try{P.reflection.dispose(),P.metal.dispose()}catch(z){}},800),ro={renderer:e,reflection:r,metal:i,probe:o,key:K}',
     'sky environment maps');
-  rep('let o=!0;return(c?c.probe:i.probe).then(', 'let o=!0;return i.fx||(i.fx=!0,__fx()),(c?c.probe:i.probe).then(', 'refresh the ground once the environment exists');
+  rep('let o=!0;return(c?c.probe:i.probe).then(', 'let o=!0;return i.fx||(i.fx=!0,typeof __fx=="function"&&__fx()),(c?c.probe:i.probe).then(', 'refresh the ground once the environment exists');   // typeof: never a ReferenceError if the live-updates edit was skipped
   rep('n.intensity=r?0:c?n1.q:.3', `n.intensity=r?0:c?n1.q:(${G}.on?(${G}.probe??.5):.3)`, 'light probe intensity');
-  rep('()=>{o=!1,(0,n2.m)(null,null,0)}},[e,n,c,r]);', `()=>{o=!1,(0,n2.m)(null,null,0)}},[e,n,c,r,${G}.rev]);`, 'rebuild lighting when settings change');
+  repRe(/\(\)=>\{o=!1,\(0,([\w$]{1,3})\.m\)\(null,null,0\)\}\},\[e,n,c,r\]\);/, (m0, M) => '()=>{o=!1,(0,' + M + '.m)(null,null,0)}},[e,n,c,r,' + G + '.rev]);', 'rebuild lighting when settings change');
   rep('plainEnv:c?.reflection.texture??null', `plainEnv:c?.reflection.texture??(${G}.on&&ro?ro.reflection:null)`, 'ground reflects the sky');
   fs.writeFileSync(path.join(OUT, gf), t);
 }
