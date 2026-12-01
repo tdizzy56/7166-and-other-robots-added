@@ -2,17 +2,13 @@
 >
 > **[⬇ Download the extension (zip)](https://github.com/tdizzy56/7166-and-other-robots-added/raw/master/download/frs-mods-fim-field-winners.zip)**  ·  16 MB  ·  [download folder](download/)
 >
-> This copy of the mod adds team **7166 Red Thunder Robotics' Grapefruit** (from its CAD), the **10 other FIM State Championship field winners** (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280, built from their photos), and a **CAD button** on the setup screen that swaps any robot's look for a team's `.glb` CAD export.
+> This copy of the mod adds team **7166 Red Thunder Robotics' Grapefruit** (from its CAD), the **10 other FIM State Championship field winners** (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280, built from their photos).
 >
 > **Install**
 > 1. Download the zip above. If you have another FRS Mods extension installed, remove it first (only one can run).
 > 2. Right-click the zip → **Extract All**.
 > 3. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and pick the extracted folder (the one with `manifest.json` in it).
 > 4. Open [rebuilt.frsim.com](https://rebuilt.frsim.com/) and reload once. The pill next to the logo should say **Mods loaded successfully**.
->
-> **Use a team's CAD:** Singleplayer → **CAD** (next to BOTS) → team number, choose the `.glb`, **Convert and use**, then reload. From Onshape: right-click the assembly tab → Export → glTF (binary). Only the look changes; the file stays on your computer.
->
-> **Grapefruit skin:** in the same **CAD** panel, under **Grapefruit (7166) skin**, pick **Carved pumpkin** (the game's own glowing jack-o'-lantern panel, with a choice of face and colour) or **My picture** (any PNG/JPG/WebP/GIF/SVG file, put on the front of the intake), then **Save skin** and re-pick 7166. **None** puts it back.
 >
 > When the game updates and the pill turns red, this copy needs a rebuild (it does not take the original author's automatic fixes).
 
