@@ -87,8 +87,8 @@ const customFim = FIM.length ? `;(${JSON.stringify(FIM)}).forEach(o=>{try{let b=
   `for(let k of o.add||[])blocks.push(k);` +
   // o.raise {parts, dy, joint}: lift a mechanism (e.g. a turret with its hood and wheels): its blocks, its joint's origin and the shot origin
   `let RZ=o.raise,up=(q,i)=>q.map(p=>p.map((v,j)=>j===i?v+RZ.dy:v));if(RZ)blocks=blocks.map(k=>{if(!RZ.parts.includes(k.part))return k;if(k.shape==="box"||k.shape==="cylinder")return{...k,pos:[k.pos[0],k.pos[1]+RZ.dy,k.pos[2]]};if(k.shape!=="plate")return k;let n=k.normal||"z";if(n==="y")return{...k,z:[k.z[0]+RZ.dy,k.z[1]+RZ.dy]};let i=n==="z"?1:0;return{...k,outline:up(k.outline,i),holes:(k.holes||[]).map(h=>up(h,i))}});` +
-  // the shooter: raised with the mechanism (o.raise), and o.turretRange [lo, hi] radians for the turret and its twin (e.g. a full turn)
-  `let SH=b.shooter;if(RZ&&SH)SH={...SH,axis:[SH.axis[0],SH.axis[1]+RZ.dy]};if(o.turretRange&&SH&&SH.turret)SH={...SH,turret:{...SH.turret,range:o.turretRange,...(SH.turret.twin?{twin:{...SH.turret.twin,range:o.turretRange}}:{})}};` +
+  // the shooter: raised with the mechanism (o.raise), o.fireRate balls a second, and o.turretRange [lo, hi] radians for the turret and its twin (e.g. a full turn)
+  `let SH=b.shooter;if(RZ&&SH)SH={...SH,axis:[SH.axis[0],SH.axis[1]+RZ.dy]};if(o.fireRate&&SH)SH={...SH,fireRate:o.fireRate};if(o.turretRange&&SH&&SH.turret)SH={...SH,turret:{...SH.turret,range:o.turretRange,...(SH.turret.twin?{twin:{...SH.turret.twin,range:o.turretRange}}:{})}};` +
   `en.push({...b,number:o.number,shownAs:{number:o.number,version:""},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,look:{...b.look,team:o.number,numberAs:{number:o.number},blocks},` +
   `bumperNumber:o.bumperNumber?{...(b.bumperNumber||{}),numeral:o.bumperNumber.numeral,layout:o.bumperNumber.layout||(b.bumperNumber&&b.bumperNumber.layout)}:void 0,` +
   // o.hopper: merged into the base hopper (its net merged too), e.g. a taller roof and more capacity; o.hullTop: raise the named hull boxes' tops
