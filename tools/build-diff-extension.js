@@ -86,12 +86,13 @@ const build = JSON.parse(fs.readFileSync(path.join(root, 'cache', 'build.json'),
 // dist/models (fetched from GitHub on first use and cached); a local build keeps them inside the extension.
 const SHELL = +(process.env.EXT_SHELL || 1);            // bump when guard/hook/bridge change in a way older published rules can't work with
 const REPO_RAW = 'https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/';
-const MODEL_SRC = { 'robot.json': 'mods/preview/robot.json', 'robot.bin': 'mods/preview/robot.bin', 'robot-484.json': 'mods/preview-484/robot.json', 'robot-484.bin': 'mods/preview-484/robot.bin' };
+const MODEL_SRC = { 'robot.json': 'mods/preview/robot.json', 'robot.bin': 'mods/preview/robot.bin', 'robot-484.json': 'mods/preview-484/robot.json', 'robot-484.bin': 'mods/preview-484/robot.bin', 'robot-7166.json': 'mods/preview-7166/robot.json', 'robot-7166.bin': 'mods/preview-7166/robot.bin' };
 if (!process.env.NO293) Object.assign(MODEL_SRC, { 'robot-293.json': 'mods/preview-293/robot.json', 'robot-293.bin': 'mods/preview-293/robot.bin' });
 const models = {};
 for (const [name, rel] of Object.entries(MODEL_SRC)) {
   const buf = fs.readFileSync(path.join(root, rel)), hash = require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 12);
   if (process.env.RELEASE) { const file = name.replace(/(\.\w+)$/, '.' + hash + '$1'), dir = path.join(root, 'dist', 'models'); fs.mkdirSync(dir, { recursive: true }); if (!fs.existsSync(path.join(dir, file))) fs.writeFileSync(path.join(dir, file), buf); models[name] = { url: REPO_RAW + 'dist/models/' + file, size: buf.length, hash }; }
+  else if (process.env.REMOTE_MODELS && fs.existsSync(path.join(root, 'dist', 'models', name.replace(/(\.\w+)$/, '.' + hash + '$1')))) models[name] = { url: REPO_RAW + 'dist/models/' + name.replace(/(\.\w+)$/, '.' + hash + '$1'), size: buf.length, hash };   // REMOTE_MODELS=1: a model already published on GitHub (same content) downloads on first use, like a release; the rest is bundled
   else { fs.copyFileSync(path.join(root, rel), path.join(OUT, 'files', name)); models[name] = { url: 'ext:files/' + name, size: buf.length, hash }; }
 }
 const patches = { format: 1, shell: SHELL, rev: Date.now(), ext: VERSION, build, sets, models, engineOptional };
@@ -105,7 +106,7 @@ fs.mkdirSync(path.join(OUT, 'sounds'), { recursive: true }); for (const ff of fs
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true }); for (const ff of fs.readdirSync(path.join(__dirname, 'brand', 'icons'))) fs.copyFileSync(path.join(__dirname, 'brand', 'icons', ff), path.join(OUT, 'icons', ff));   // the M logo (tools/brand)
 fs.writeFileSync(path.join(OUT, 'rules.json'), JSON.stringify(rules, null, 1));
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
-  manifest_version: 3, name: process.env.NO293 ? 'FRS Mods: Phoenix (10989) and Bruiser (484)' : 'FRS Mods: Phoenix (10989), Bruiser (484) and SPIKE (293)', version: VERSION,
+  manifest_version: 3, name: process.env.NO293 ? 'FRS Mods: Phoenix (10989) and Bruiser (484)' : 'FRS Mods: Phoenix (10989), Bruiser (484), SPIKE (293) and Grapefruit (7166)', version: VERSION,
   description: 'Adds team 10989 BLAST Robotics Phoenix as a selectable robot. Carries only edits, downloads the game files from the site and patches them in your browser. Patches the game as it loads and keeps working across small game updates.',
   content_scripts: [{ matches: ['https://rebuilt.frsim.com/*'], js: ['guard.js'], run_at: 'document_start', world: 'MAIN', all_frames: false }, { matches: ['https://rebuilt.frsim.com/*'], js: ['bridge.js'], run_at: 'document_start', all_frames: false }],
   icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },

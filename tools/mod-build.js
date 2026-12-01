@@ -22,7 +22,7 @@ function patch(find, repl, what) { const n = s.split(find).length - 1; if (n !==
 // 1. allowed teams
 // the game's minified names change between builds: find the allow-list and the robot array by shape
 const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,o\)=>o\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,o\)=>o\[a\]=e\)[;,]/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
-patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[293,484,10989,2910,7558,', 'roster allow-list');
+patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[7166,293,484,10989,2910,7558,', 'roster allow-list');
 // 2. the robot itself
 const D = '$';
 const tail = TM[0];
@@ -61,16 +61,28 @@ const custom293 = `;en.push((()=>{let b=en.find(e=>e.number===1323),o=${JSON.str
   `cover:[],hull:b.hull.flatMap(h=>{if(h.name!=='roof')return [h];let H=o.net.turretHole||.24,x0=h.centre[0]-h.half[0],x1=h.centre[0]+h.half[0],z0=h.centre[2]-h.half[2],z1=h.centre[2]+h.half[2],hx0=T[0]-H,hx1=T[0]+H,hz0=T[2]-H,hz1=T[2]+H;if(x1<=hx0||x0>=hx1||z1<=hz0||z0>=hz1)return [h];let out=[],R=(a,c,d,e)=>{if(c-a>.005&&e-d>.005)out.push({...h,centre:[(a+c)/2,h.centre[1],(d+e)/2],half:[(c-a)/2,h.half[1],(e-d)/2]});},ax=Math.max(x0,hx0),bx=Math.min(x1,hx1);R(x0,ax,z0,z1);R(bx,x1,z0,z1);R(ax,bx,z0,Math.max(z0,hz0));R(ax,bx,Math.min(z1,hz1),z1);return out;}),mass:{...b.mass,mass:o.massKg,inertia:b.mass.inertia.map(v=>v*KG)},hopper:{...hp,capacity:o.capacity,roof:NR,boardTop:[hp.boardTop[0],NR],net:{...hp.net,max:NR+NX,covers:hp.net.covers.filter(c=>c.rides)},pillars:[{...hp.pillars[0],x:T[0],z:T[2]}],bowlWall:{...hp.bowlWall,cx:Rc[0],cz:Rc[2]}},` +
   `preloadSeats:(b.preloadSeats||[]).map(p=>[p[0]+rx,p[1],p[2]+Rc[2]]).filter(p=>Math.hypot(p[0]-T[0],p[2]-T[2])>hp.pillars[0].radius+.09),` +
   `shooter:{...b.shooter,axis:[A[0],A[1]],turret:{...b.shooter.turret,pivot:[T[0],T[2]],range:[-Math.PI,Math.PI],cruise:o.turret.cruise,accel:o.turret.accel},fireRate:o.fireRate||b.shooter.fireRate,spread:{...b.shooter.spread,...o.spread}},intake:{...b.intake,rate:o.intakeRate||b.intake.rate,entrySpeed:o.intakeJump.entrySpeed,kickSpeed:o.intakeJump.kickSpeed},brain:{...b.brain,hubShot:{...b.brain.hubShot,rpm:b.brain.hubShot.rpm.map(v=>v*(o.shotSpeedScale||1))},maxShotSpeed:o.drive.feel.maxSpeed*(o.shootOnMovePct!=null?o.shootOnMovePct/100:1),shownOnMove:o.shootOnMovePct!=null?o.shootOnMovePct/100:void 0,rpmTolerance:o.rpmTolerance}};})());`;
+// ---- team 7166 Red Thunder: built from 7558's spec (same layout: slide-out intake + expanding hopper, sloped roller floor, kicker, drum with a hood on the drum shaft) ----
+// Module positions and wheel size come from the CAD build; the drive ratio is scaled with the wheel so the top speed stays at 7558's. The shooter, hood
+// and ball path stay 7558's: 7166's drum sits where 7558's does along the robot (0.273 m), about 5 cm higher.
+const spec7166 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', 'robot-overrides-7166.json'), 'utf8'));
+const G7166 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', 'preview-7166', 'robot.json'), 'utf8')).game;
+const custom7166 = `;en.push((()=>{let b=en.find(e=>e.number===${spec7166.baseTeam||7558}),o=${JSON.stringify(spec7166)},G=${JSON.stringify(G7166)},KG=o.massKg/b.mass.mass,mod=n=>G.modules.find(m=>m.name===n),WR=o.drive.wheelRadius||b.drive.wheelRadius,staged=b.feed.lanes.length*b.feed.places.length;` +
+  `let jn=b.joints.map(j=>{let n=j.name,m;if(m=/^swerve_(..)_steer$/.exec(n))return {...j,joint:{...j.joint,origin:mod(m[1]).steer}};if(m=/^swerve_(..)_wheel$/.exec(n))return {...j,joint:{...j.joint,origin:[0,WR,0]}};return j;});` +
+  `return {...b,joints:jn,parts:b.parts,look:{...b.look,team:7166,numberAs:{number:7166}},bumperNumber:void 0,number:7166,shownAs:{number:7166,version:''},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,` +
+  `mass:{...b.mass,mass:o.massKg,inertia:b.mass.inertia.map(v=>v*KG)},frame:{...b.frame,length:o.frame.length,width:o.frame.width},bumper:{...b.bumper,length:o.bumper.length,width:o.bumper.width},` +
+  `drive:{...b.drive,modules:[mod('FL'),mod('FR'),mod('BL'),mod('BR')].map(m=>[m.steer[0],-m.steer[2]]),wheelRadius:WR,driveRatio:b.drive.driveRatio*WR/b.drive.wheelRadius,maxSpeed:b.drive.maxSpeed,feel:{...b.drive.feel,maxSpeed:o.drive.feel.maxSpeed}},` +
+  `intake:{...b.intake,rate:o.intakeRate||b.intake.rate},hopper:{...b.hopper,capacity:(o.shownCapacity||b.hopper.capacity+staged)-staged},shooter:{...b.shooter,fireRate:o.fireRate||b.shooter.fireRate},` +
+  `brain:{...b.brain,maxShotSpeed:o.maxShotSpeed!=null?o.maxShotSpeed:b.brain.maxShotSpeed}};})());`;
 const wrapTry = x => 'try{' + x.replace(/^;/, '') + '}catch(e){(globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]}).errors.push(String(e&&e.message||e));try{console.warn("[nix] a custom robot failed to build:",e)}catch(x){}}';
 // the robots are pushed right after the skins/identity normalisation passes; the tail ends in ';' (old builds) or ',' (newer builds, more passes follow)
-const inject = ('globalThis.__nixRoster=en;' + wrapTry(custom) + ';' + wrapTry(custom484) + ';' + (process.env.NO293 ? '' : wrapTry(custom293) + ';')).replace(/\ben\.(push|find)\(/g, ARR + '.$1(').replace('__nixRoster=en;', '__nixRoster=' + ARR + ';');
-patch(tail, tail.endsWith(';') ? tail + inject : tail + '(()=>{' + inject + '})(),', 'custom robots 10989, 484 and 293');
+const inject = ('globalThis.__nixRoster=en;' + wrapTry(custom) + ';' + wrapTry(custom484) + ';' + (process.env.NO293 ? '' : wrapTry(custom293) + ';') + wrapTry(custom7166) + ';').replace(/\ben\.(push|find)\(/g, ARR + '.$1(').replace('__nixRoster=en;', '__nixRoster=' + ARR + ';');
+patch(tail, tail.endsWith(';') ? tail + inject : tail + '(()=>{' + inject + '})(),', 'custom robots 10989, 484, 293 and 7166');
 fs.writeFileSync(path.join(OUT, ROSTER), s);
 // the spec panel (chunk 0rqolpxmcn8e6.js): shoot-on-move is derived from the AI brain; show the robot's own number for 10989
 { const pn = chunkWith('moving:"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove', 'spec panel'); let t = fs.readFileSync(path.join(SRCDIR, pn), 'utf8'); const find = 'moving:"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove', n = t.split(find).length - 1; if (n !== 1) throw new Error('panel patch: expected 1 match, found ' + n);
   t = t.replace(find, () => 'moving:e.number===10989?' + (spec.shootOnMovePct / 100) + ':"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove'); fs.writeFileSync(path.join(OUT, pn), t); console.log('patched: spec panel shoot-on-move (' + pn + ')'); }
 // the robot builder (chunk 2ljj0tdpkjpca.js, module 71568): inject mods/nix-render.js and wrap the builder's return value
-{ const bn = chunkWith('e.s(["k",0,function(e,c,h){let d=new Map(c.parts', 'robot builder'); let t = fs.readFileSync(path.join(SRCDIR, bn), 'utf8'); const inj = fs.readFileSync(path.join(__dirname, '..', 'mods', 'nix-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'bruiser-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'spike-render.js'), 'utf8');
+{ const bn = chunkWith('e.s(["k",0,function(e,c,h){let d=new Map(c.parts', 'robot builder'); let t = fs.readFileSync(path.join(SRCDIR, bn), 'utf8'); const inj = fs.readFileSync(path.join(__dirname, '..', 'mods', 'nix-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'bruiser-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'spike-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'thunder-render.js'), 'utf8');
   const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`builder patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => to); console.log('patched:', what); };
   rep('e.s(["k",0,function(e,c,h){let d=new Map(c.parts', inj + '\ne.s(["k",0,function(e,c,h){let d=new Map(c.parts', 'inject renderer');
   rep('let Y=new Map;return{root:y,parts:M,', 'let Y=new Map;return __nixPost({root:y,parts:M,', 'wrap builder return (open)');
@@ -80,7 +92,7 @@ fs.writeFileSync(path.join(OUT, ROSTER), s);
 // distance rules for 10989: accuracy falls off linearly from range.fromM to range.maxM (extra random turn wobble + occasional dropped trigger), and beyond maxM the shooter cannot fire
 function nixRange(t) {
   const R = spec.range || { fromM: 3, maxM: 4, hubX: 4.24 };
-  const helper = 'globalThis.__nixShot=function(e,k){if(e&&(e.team===484||e.team===293))globalThis.__nixActive=true;if(!e||e.team!==10989)return 0;globalThis.__nixActive=true;var hx=(e.alliance=="blue"?-1:1)*' + R.hubX + ',d=Math.hypot(e.pos[0]-hx,e.pos[2]);globalThis.__nixDist=d;var u=Math.min(1,Math.max(0,(d-' + R.fromM + ')/(' + R.maxM + '-' + R.fromM + ')));return u};';
+  const helper = 'globalThis.__nixShot=function(e,k){if(e&&(e.team===484||e.team===293||e.team===7166))globalThis.__nixActive=true;if(!e||e.team!==10989)return 0;globalThis.__nixActive=true;var hx=(e.alliance=="blue"?-1:1)*' + R.hubX + ',d=Math.hypot(e.pos[0]-hx,e.pos[2]);globalThis.__nixDist=d;var u=Math.min(1,Math.max(0,(d-' + R.fromM + ')/(' + R.maxM + '-' + R.fromM + ')));return u};';
   const f1 = 'turn:s,intake:m,score:w,', f2 = '{input:{x:n,y:a,';
   const IA = /\{input:\{x:n,y:a,turn:s,intake:m,score:(\w),/g, hits = t.match(IA) || []; if (hits.length !== 1) throw new Error('range patch: input anchor found ' + hits.length + ' times');   // the score variable's name changes between builds
   t = t.replace(IA, (m0, v) => '{input:{x:n,y:a,turn:s,intake:m,score:' + v + '&&!(performance.now()%600/600>1-.6*(globalThis.__nixShot||(' + helper.replace(/;$/, '') + '))(e,"u")),');   // defined inline so the edit stays inside the module
@@ -101,7 +113,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 { const vb = chunkWith('118:{cloth:"#f2f2ee"', 'vanity bumpers'); let t = fs.readFileSync(path.join(SRCDIR, vb), 'utf8');
   const find = '118:{cloth:"#f2f2ee",ink:"#b89a4c"},';
   if (t.split(find).length !== 2) throw new Error('vanity bumpers patch: expected 1 match, found ' + (t.split(find).length - 1));
-  t = t.replace(find, () => find + '10989:{cloth:"#151515"},484:{cloth:"#2563eb"},293:{cloth:"#1e4ec8"},');
+  t = t.replace(find, () => find + '10989:{cloth:"#151515"},484:{cloth:"#2563eb"},293:{cloth:"#1e4ec8"},7166:{cloth:"' + (spec7166.vanityCloth || '#d7141a') + '"},');
   fs.writeFileSync(path.join(OUT, vb), t); console.log('patched: vanity bumpers for 10989, 484 and 293 (' + vb + ')'); }
 
 // ---- bots in singleplayer ----

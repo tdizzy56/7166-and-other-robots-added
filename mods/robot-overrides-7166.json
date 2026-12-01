@@ -1,0 +1,27 @@
+{
+ "_note": "Team 7166 Red Thunder Robotics (Laingsburg, MI). Base profile: game robot 7558 (ALT-F4 Vanguard): same layout (slide-out intake with an expanding hopper, sloped roller floor, kicker, 3 in drum with a hood that pivots on the drum shaft and carries two rollers). Numbers from the team: 130 lb, 90-ball hopper, shoots about like 7558, faster intake than 7558, little to no shoot-on-the-move, top speed about the same as 7558, WCP X2St modules with the L2 ratio. Geometry (module positions, wheel size, drum, hood pivot) from the CAD build (mods/preview-7166/robot.json).",
+ "baseTeam": 7558,
+ "number": 7166,
+ "name": "Red Thunder Robotics",
+ "robotName": "Grapefruit",
+ "region": "Laingsburg, MI",
+ "colors": { "primary": "#d7141a", "secondary": "#1a1a1a", "accent": "#ffffff" },
+ "massKg": 58.97,
+ "_mass": "130 lb",
+ "shownCapacity": 90,
+ "_capacity": "the spec panel shows hopper capacity + the balls staged in the feeder (4 lanes x 2 places on 7558), so the hopper itself is 90 - 8",
+ "intakeRate": 50,
+ "_intakeRate": "balls per second; 7558 is 40 and the team says theirs is faster (estimate, tune it)",
+ "fireRate": 22,
+ "_fireRate": "balls per second, same as 7558",
+ "maxShotSpeed": 0.25,
+ "_maxShotSpeed": "robot speed (m/s) up to which it still fires: little to no shoot-on-the-move (7558 is 0.9)",
+ "drive": {
+  "wheelRadius": 0.04445,
+  "_wheelRadius": "3.5 in molded-tread wheel (CAD); the drive ratio is scaled with it so the top speed stays at 7558's",
+  "feel": { "maxSpeed": 4.5 }
+ },
+ "frame": { "length": 0.6858, "width": 0.6858 },
+ "bumper": { "length": 0.8382, "width": 0.8382 },
+ "vanityCloth": "#d7141a"
+}

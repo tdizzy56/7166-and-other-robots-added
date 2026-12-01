@@ -12,11 +12,12 @@ var __nixP = null, __nixGeo = {};
 function __nixModsSet(k, v) { try { var S = globalThis.__nixMods = globalThis.__nixMods || { chunks: {}, models: {}, errors: [] }; S.models[k] = v; } catch (e) { } }
 function __nixLoad() { if (!__nixP) __nixP = Promise.all([fetch('/__nix/robot.json').then(function (r) { return r.json(); }), fetch('/__nix/robot.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (a) { return { m: a[0], b: a[1] }; }); return __nixP; }
 var __nixStd = null;
-try { if (typeof requestIdleCallback === 'function') requestIdleCallback(function () { try { __nixLoad().catch(function () { }); if (typeof __bruLoad === 'function') __bruLoad().catch(function () { }); } catch (e) { } }, { timeout: 5000 }); } catch (e) { }
+try { if (typeof requestIdleCallback === 'function') requestIdleCallback(function () { try { __nixLoad().catch(function () { }); if (typeof __bruLoad === 'function') __bruLoad().catch(function () { }); if (typeof __thuLoad === 'function') __thuLoad().catch(function () { }); } catch (e) { } }, { timeout: 5000 }); } catch (e) { }
 function __nixStdClass() { if (__nixStd) return __nixStd; for (var k in t) { var v = t[k]; if (typeof v !== 'function' || !v.prototype) continue; try { var o = new v(); if (o && o.type === 'MeshStandardMaterial') { __nixStd = v; break; } } catch (e) { } } return __nixStd; }
 function __nixPost(R, c, H) {
   if (c && c.number === 484 && typeof __bruPost === "function") return __bruPost(R, c, H);
   if (c && c.number === 293 && typeof __spikePost === "function") return __spikePost(R, c, H);
+  if (c && c.number === 7166 && typeof __thunderPost === "function") return __thunderPost(R, c, H);
   if (!c || c.number !== 10989) return R;
   try {
     // 1. hide the game's own meshes (keep groups: the bumper is a group of meshes)

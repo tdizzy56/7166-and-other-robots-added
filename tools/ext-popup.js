@@ -1,6 +1,6 @@
 (function () {
   // SPIKE (293) is on by default (turn it off in the mod menu)
-  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: true, mods: true }, $ = function (id) { return document.getElementById(id); };
+  var KEY = 'nixSettings', DEF = { badge: true, phoenix: true, bruiser: true, spike: true, thunder: true, mods: true }, $ = function (id) { return document.getElementById(id); };
   var GKEY = 'nixGfx', GPRESETS = window.__nixGfxPresets || {};   // tools/gfx-presets.js
   var CHANGELOG = (window.__nixChangelog && window.__nixChangelog.entries) || [];
   function renderChangelog(curVer) {
@@ -30,7 +30,7 @@
   function save(s) { var o = {}; o[KEY] = s; chrome.storage.local.set(o); }
   function saveGfx(g) { var o = {}; o[GKEY] = g; chrome.storage.local.set(o); }
   var changed = function () { $('hint').classList.add('show'); };
-  var dim = function () { ['phoenix', 'bruiser', 'spike'].forEach(function (k) { $(k).closest('.robot').classList.toggle('off', !$(k).checked || !$('master').checked); }); };
+  var dim = function () { ['phoenix', 'bruiser', 'spike', 'thunder'].forEach(function (k) { $(k).closest('.robot').classList.toggle('off', !$(k).checked || !$('master').checked); }); };
   var cmp = function (a, b) { a = String(a).replace(/^v/, '').split('.').map(Number); b = String(b).replace(/^v/, '').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
   // status card: one line per patched part or model, with a mark
   function setStatus(k, text, lines) {
@@ -58,7 +58,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('log-open')) { e.preventDefault(); toggleChangelog(false, ver); } });
     var L = await load(), s = L.s;
     if (L.up && L.up.tag && cmp(L.up.tag, ver) > 0) { var u = $('update'); u.textContent = L.up.tag + ' →'; u.href = L.up.url; u.style.display = 'inline-flex'; }
-    ['badge', 'phoenix', 'bruiser', 'spike'].forEach(function (k) { $(k).checked = s[k] !== false; $(k).onchange = function () { s[k] = $(k).checked; save(s); changed(); dim(); }; });
+    ['badge', 'phoenix', 'bruiser', 'spike', 'thunder'].forEach(function (k) { $(k).checked = s[k] !== false; $(k).onchange = function () { s[k] = $(k).checked; save(s); changed(); dim(); }; });
     // graphics overhaul: on/off plus a named look (the values the page-side tools/ext-gfx.js reads)
     var g = Object.assign({ on: false, preset: 'golden' }, L.g || {});
     // sliders: [setting, display format]. Changes reach the page live (bridge -> page attribute -> tools/ext-gfx.js); a match picks them up without a reload.

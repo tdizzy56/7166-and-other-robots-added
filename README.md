@@ -24,6 +24,7 @@ A browser extension for [FRC REBUILT](https://rebuilt.frsim.com/) that adds thre
 | **Phoenix** | **10989** BLAST Robotics · Berwyn, PA | Swerve, 4.3 m/s, ~50-ball open-top hopper, 12 balls/s shooter, shoot-on-the-move slowdown |
 | **Bruiser** | **484** Roboforce · Havertown, PA | 360° turret, four-bar intake, hooded shooter, 105 lb |
 | **SPIKE [Afterburner]**  | **293** · Pennington, NJ | Corner turret over a spinning Spindexer hopper, sliding-element hood, MK4 swerve |
+| **Grapefruit** | **7166** Red Thunder Robotics · Laingsburg, MI | Slide-out intake with an expanding 90-ball hopper, sloped roller floor, drum shooter with a hood on the drum shaft, WCP X2St swerve; little to no shoot-on-the-move |
 
 Each robot is drawn from the team's published CAD, with moving swerve modules, intakes, hoods and turrets driven by the game's own joint positions. The physics spec is the closest matching in-game robot, with every value the simulator exposes overridden from the team's code and CAD. SPIKE is off by default while its numbers are still being checked.
 

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7166 Grapefruit preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1d22; color: #e8e8e8; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #ui { position: fixed; left: 12px; top: 12px; background: rgba(0,0,0,.55); padding: 10px 12px; border-radius: 6px; }
+  #ui label { display: block; margin: 4px 0; }
+  #ui input[type=range] { width: 180px; vertical-align: middle; }
+  #ui button { margin: 2px 2px 0 0; }
+  #info { position: fixed; right: 12px; bottom: 12px; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 6px; max-width: 46vw; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <b>7166 Red Thunder</b> (drag to orbit, wheel to zoom)
+  <label>Intake slide <input id="slide" type="range" min="0" max="1" step="0.01" value="1"></label>
+  <label>Hood <input id="hood" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <label><input id="spin" type="checkbox"> spin rollers</label>
+  <label><input id="groups" type="checkbox"> colour by group</label>
+  <div><button data-v="iso">iso</button><button data-v="side">side</button><button data-v="top">top</button><button data-v="front">launcher end</button><button data-v="back">intake end</button></div>
+</div>
+<div id="info">loading...</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Game frame: x along the robot (launcher +x, intake -x), y up, z = CAD x. Same mapping as tools/robot-build-7166.js.
+const Q = new URLSearchParams(location.search), TRAVEL = 0.2855, HOOD_MAX = 0.4538;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.outputEncoding = THREE.sRGBEncoding; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24272e);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 0.9)); const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(2, 4, 3); scene.add(sun);
+const grid = new THREE.GridHelper(2, 20, 0x555555, 0x333333); scene.add(grid);
+let target = new THREE.Vector3(0, 0.25, 0), az = -0.8, el = 0.45, dist = 2.4;
+const VIEWS = { iso: [-0.8, 0.45, 2.4], side: [-Math.PI / 2, 0.02, 2.2], top: [-Math.PI / 2, 1.55, 2.2], front: [0, 0.15, 2.2], back: [Math.PI, 0.15, 2.2] };
+function place() { cam.position.set(target.x + dist * Math.cos(el) * Math.cos(az), target.y + dist * Math.sin(el), target.z + dist * Math.cos(el) * Math.sin(az)); cam.lookAt(target); }
+function view(v) { [az, el, dist] = VIEWS[v] || VIEWS.iso; place(); }
+let drag = null; renderer.domElement.onpointerdown = e => drag = [e.clientX, e.clientY]; onpointerup = () => drag = null;
+onpointermove = e => { if (!drag) return; az += (e.clientX - drag[0]) * 0.008; el = Math.max(-1.5, Math.min(1.55, el + (e.clientY - drag[1]) * 0.008)); drag = [e.clientX, e.clientY]; place(); };
+onwheel = e => { dist = Math.max(0.3, Math.min(8, dist * (e.deltaY > 0 ? 1.1 : 0.9))); place(); };
+onresize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+view(Q.get('view') || 'iso');
+const lut = new Float32Array(256); for (let i = 0; i < 256; i++) lut[i] = Math.pow(i / 255, 2.2);
+Promise.all([fetch('robot.json').then(r => r.json()), fetch('robot.bin').then(r => r.arrayBuffer())]).then(([M, B]) => {
+  const GM = M.game, root = new THREE.Group(); scene.add(root);
+  const mainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2, flatShading: true, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xd6ecf6, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const hue = name => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return new THREE.Color().setHSL((h % 360) / 360, 0.7, 0.55); };
+  const meshes = {};
+  const mk = g => { const n = g.vertices, src = new Float32Array(B, g.pos, n * 3), pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = src[i * 3 + 1] / 1000; pos[i * 3 + 1] = src[i * 3 + 2] / 1000; pos[i * 3 + 2] = src[i * 3] / 1000; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const cu = new Uint8Array(B, g.col, n * 3), cf = new Float32Array(n * 3); for (let i = 0; i < cf.length; i++) cf[i] = lut[cu[i]]; geo.setAttribute('color', new THREE.BufferAttribute(cf, 3)); geo.userData.cf = cf;
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(B, g.idx, g.triangles * 3), 1)); if (/glass$/.test(g.name)) geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, /glass$/.test(g.name) ? glassMat : mainMat); m.name = g.name; meshes[g.name] = m; return m; };
+  const byName = {}; M.groups.forEach(g => byName[g.name] = g);
+  const slide = new THREE.Group(); root.add(slide);
+  const P = GM.hood.pivot, hoodPivot = new THREE.Group(); hoodPivot.position.set(P[0], P[1], P[2]); root.add(hoodPivot); const hood = new THREE.Group(); hood.position.set(-P[0], -P[1], -P[2]); hoodPivot.add(hood);
+  const spinners = [];
+  for (const g of M.groups) {
+    const m = mk(g), n = g.name, sp = M.spinners[n];
+    const parent = /^slide|^intake_roller/.test(n) ? slide : /^hood/.test(n) ? hood : root;
+    if (sp) { const c = [sp.centre[1] / 1000, sp.centre[2] / 1000, sp.centre[0] / 1000], p = new THREE.Group(); p.position.set(...c); m.position.set(-c[0], -c[1], -c[2]); p.add(m); parent.add(p); spinners.push(p); }
+    else if (/^swerve\d_wheel$/.test(n)) { const k = n[6], mo = GM.modules.find(q => q.k == k), p = new THREE.Group(); p.position.set(mo.steer[0], mo.wheelHeight, mo.steer[2]); m.position.set(-mo.steer[0], -mo.wheelHeight, -mo.steer[2]); p.add(m); p.userData.ax = new THREE.Vector3(...mo.wheelAxis); root.add(p); spinners.push(p); }
+    else parent.add(m);
+  }
+  const S = document.getElementById('slide'), H = document.getElementById('hood'), SP = document.getElementById('spin'), GR = document.getElementById('groups');
+  if (Q.has('slide')) S.value = Q.get('slide'); if (Q.has('hood')) H.value = Q.get('hood'); if (Q.has('groups')) GR.checked = true;
+  const colour = () => { for (const [n, m] of Object.entries(meshes)) { const geo = m.geometry, a = geo.attributes.color; if (GR.checked) { const c = hue(n.replace(/_\d+$/, '')); for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r, c.g, c.b); } else a.array.set(geo.userData.cf); a.needsUpdate = true; } };
+  GR.onchange = colour; colour();
+  const tri = M.groups.reduce((s, g) => s + g.triangles, 0);
+  document.getElementById('info').textContent = `${M.groups.length} groups, ${(tri / 1e6).toFixed(2)} M triangles. Groups: ${M.groups.map(g => g.name).join(', ')}`;
+  let t = 0;
+  (function loop() { requestAnimationFrame(loop); slide.position.x = (1 - +S.value) * TRAVEL; hoodPivot.rotation.z = +H.value * HOOD_MAX;
+    if (SP.checked) { t += 0.08; spinners.forEach(p => { if (p.userData.ax) p.quaternion.setFromAxisAngle(p.userData.ax, t); else p.rotation.z = t; }); }
+    renderer.render(scene, cam); })();
+  document.title = '7166 Red Thunder preview'; window.__ready = true;
+});
+</script>
+</body>
+</html>

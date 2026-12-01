@@ -47,7 +47,7 @@
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var settings = function () { try { return JSON.parse(document.documentElement.getAttribute('data-nix-settings') || '{}'); } catch (e) { return {}; } };
   var roster = function () {
-    var s = settings(), hide = { 10989: s.phoenix === false, 484: s.bruiser === false, 293: s.spike !== true }, seen = {};
+    var s = settings(), hide = { 10989: s.phoenix === false, 484: s.bruiser === false, 293: s.spike !== true, 7166: s.thunder === false }, seen = {};
     return (window.__nixRoster || []).filter(function (r) { if (!r || !r.number || seen[r.number] || hide[r.number]) return false; seen[r.number] = 1; return true; }).sort(function (a, b) { return a.number - b.number; });
   };
   var info = function (n) { var r = (window.__nixRoster || []).filter(function (x) { return x && x.number === n; })[0]; return { name: r ? (r.name || r.robotName || '') : '', region: r && r.region || '' }; };
