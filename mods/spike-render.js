@@ -19,7 +19,7 @@ function __spikePost(R, c, H) {
     var inNet = function (o) { if (o.name === "hopper netting") return true; while (o) { if (o === netPart) return true; o = o.parent; } return false; };   // the net is a mesh named "hopper netting"
     var numMat = null; var isNum0 = function (o) { while (o) { if (o.name === 'bumperNumbers' || /^bumperNumber/.test(o.name || '')) return true; o = o.parent; } return false; };
     var isNum = isNum0; R.root.traverse(function (o) { if (o.isMesh && !numMat && isNum0(o)) numMat = o.material; }); var clothMat = null; var inBumper = function (o) { var q = o; while (q) { if (q === gameBumper) { if (isNum0(o) && o.isMesh && !numMat) numMat = o.material; if (o.isMesh && !clothMat) clothMat = o.material; return false; } q = q.parent; } return false; };
-    var hideGame = function () { R.root.traverse(function (o) { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !inG(o) && !inBumper(o) && !inNet(o)) { o.visible = false; o.layers.disableAll(); o.layers.enable(31); } }); };
+    var hideGame = function () { R.root.traverse(function (o) { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !inG(o) && !inBumper(o)) { o.visible = false; o.layers.disableAll(); o.layers.enable(31); } }); };
     hideGame();
     var idx = function (n) { for (var i = 0; i < c.parts.length; i++) if (c.parts[i].name === n) return i; return -1; };
     var jointProgress = function (name, st) {
@@ -118,13 +118,14 @@ function __spikePost(R, c, H) {
       var Lv = new t.C9(); Lv.position.copy(IP); G.add(Lv); add(Lv, 'intake_lever', neg(IP));                       // second stage: the lever arms, on the same pivot hubs
       var setBar = function (pa) { In.rotation.z = -GM.intake.stowDeg * RAD * (1 - pa); Lv.rotation.z = -(GM.intake.leverStowDeg != null ? GM.intake.leverStowDeg : GM.intake.stowDeg) * RAD * (1 - pa); };
       // ---- side nets: diamond-mesh strands around the hopper, from the wall tops up to the game's net (they stretch as the net rises) ----
-      var NY0 = 0.11, netI = idx('net'), netY0 = netI >= 0 ? (c.joints[netI].joint.origin[1]) : 0.46, netH = Math.max(0.05, netY0 - NY0), A = 0.335, SP = 0.045, W2 = 0.0016;
+      var NY0 = 0.11, netI = idx('net'), netY0 = netI >= 0 ? (c.joints[netI].joint.origin[1]) : 0.46, netH = Math.max(0.05, netY0 - NY0), A = 0.335, SP = 0.065, W2 = 0.0026;
       var nv = [], ni = [];
       var quad = function (p, q, nrm) { var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, ox = -dy / L * W2, oy = dx / L * W2, b = nv.length / 3; [[p[0] + ox, p[1] + oy], [q[0] + ox, q[1] + oy], [q[0] - ox, q[1] - oy], [p[0] - ox, p[1] - oy]].forEach(function (u) { var w = nrm(u[0], u[1]); nv.push(w[0], w[1], w[2]); }); ni.push(b, b + 1, b + 2, b, b + 2, b + 3); };
       var panel = function (w, h, nrm) { var c0; for (c0 = -h; c0 < w; c0 += SP) { var x0 = Math.max(0, c0), x1 = Math.min(w, c0 + h); if (x1 > x0) quad([x0, x0 - c0], [x1, x1 - c0], nrm); } for (c0 = SP; c0 < w + h; c0 += SP) { var a0 = Math.max(0, c0 - h), a1 = Math.min(w, c0); if (a1 > a0) quad([a0, c0 - a0], [a1, c0 - a1], nrm); } quad([0, h], [w, h], nrm); quad([0, 0], [w, 0], nrm); };
       var XB = GM.turret.pivot[0] - 0.16, L = XB + A;                                                     // the nets wrap the hopper only, ending in front of the corner turret / shooter
       panel(L, netH, function (u, v) { return [-A + u, v, -A]; }); panel(L, netH, function (u, v) { return [-A + u, v, A]; });
       panel(2 * A, netH, function (u, v) { return [-A, v, -A + u]; }); panel(2 * A, netH, function (u, v) { return [XB, v, -A + u]; });
+      panel(L, 2 * A, function (u, v) { return [-A + u, netH, -A + v]; });                                // the top net, over the hopper only (the game's own net sheet is 1323's, wider than 293 and over its turret)
       var ngeo = new t.ld(); ngeo.setAttribute('position', new t.f5(new Float32Array(nv), 3)); ngeo.setIndex(new t.f5(new Uint32Array(ni), 1));
       var Net = new t.kE(ngeo, new Std({ color: 0x0d0d0f, roughness: 0.95, metalness: 0, side: 2 })); Net.position.y = NY0; Net.scale.y = 1; Net.frustumCulled = false; G.add(Net);
       var netFollow = function () { if (netI < 0) return; var y = R.parts[netI].getWorldPosition ? R.parts[netI].position.y : netY0; Net.scale.y = Math.max(0.05, y - NY0) / netH; };
