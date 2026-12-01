@@ -19,10 +19,13 @@ const ROSTER = chunkWith('=[2910,7558,1690,', 'roster'); let s = fs.readFileSync
 const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', 'robot-overrides.json'), 'utf8'));
 function patch(find, repl, what) { const n = s.split(find).length - 1; if (n !== 1) throw new Error(`patch "${what}": expected 1 match, found ${n}`); s = s.replace(find, () => repl); console.log('patched:', what); }
 
+// FIM 2026 field winners without CAD: restyled in-game robots (tools/fim-looks.js -> mods/fim/<team>.json)
+const FIMDIR = path.join(__dirname, '..', 'mods', 'fim');
+const FIM = process.env.NO_FIM || !fs.existsSync(FIMDIR) ? [] : fs.readdirSync(FIMDIR).filter(f => /^\d+\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(path.join(FIMDIR, f), 'utf8')));
 // 1. allowed teams
 // the game's minified names change between builds: find the allow-list and the robot array by shape
 const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,o\)=>o\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,o\)=>o\[a\]=e\)[;,]/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
-patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[7166,293,484,10989,2910,7558,', 'roster allow-list');
+patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[7166,293,484,10989,' + FIM.map(o => o.number + ',').join('') + '2910,7558,', 'roster allow-list');
 // 2. the robot itself
 const D = '$';
 const tail = TM[0];
@@ -73,9 +76,21 @@ const custom7166 = `;en.push((()=>{let b=en.find(e=>e.number===${spec7166.baseTe
   `drive:{...b.drive,modules:[mod('FL'),mod('FR'),mod('BL'),mod('BR')].map(m=>[m.steer[0],-m.steer[2]]),wheelRadius:WR,driveRatio:b.drive.driveRatio*WR/b.drive.wheelRadius,maxSpeed:b.drive.maxSpeed,feel:{...b.drive.feel,maxSpeed:o.drive.feel.maxSpeed}},` +
   `intake:{...b.intake,rate:o.intakeRate||b.intake.rate},hopper:{...b.hopper,capacity:(o.shownCapacity||b.hopper.capacity+staged)-staged},shooter:{...b.shooter,fireRate:o.fireRate||b.shooter.fireRate},` +
   `brain:{...b.brain,maxShotSpeed:o.maxShotSpeed!=null?o.maxShotSpeed:b.brain.maxShotSpeed}};})());`;
+
+// Each FIM robot: the base robot's spec with the team's identity and bumper numbers, and its blocks restyled by the look's rules (drawn-only
+// copies; the originals stay for physics as "reach"), plus the look's added drawn-only blocks. A robot that fails to build is reported, not fatal.
+const customFim = FIM.length ? `;(${JSON.stringify(FIM)}).forEach(o=>{try{let b=en.find(e=>e.number===o.base);if(!b)throw Error("base robot "+o.base+" is not in the roster");` +
+  `let ctr=k=>{if(k.shape==="box"||k.shape==="cylinder")return k.pos||null;if(k.shape==="plate"){let xs=k.outline.map(q=>q[0]),ys=k.outline.map(q=>q[1]),a=(Math.min(...xs)+Math.max(...xs))/2,c=(Math.min(...ys)+Math.max(...ys))/2,z=(k.z[0]+k.z[1])/2,n=k.normal||"z";return n==="z"?[a,c,z]:n==="x"?[z,a,c]:[c,z,a]}return null};` +
+  `let inR=(v,r)=>!r||(v>=r[0]&&v<=r[1]),one=(w,v)=>w===void 0||(Array.isArray(w)?w.includes(v):w===v);` +
+  `let hit=(w,k)=>{if(!one(w.part,k.part)||!one(w.finish,k.finish)||!one(w.shape,k.shape))return!1;if(w.normal!==void 0&&(k.normal||"z")!==w.normal)return!1;if(w.x||w.y||w.z||w.absZ){let c=ctr(k);if(!c)return!1;if(!inR(c[0],w.x)||!inR(c[1],w.y)||!inR(c[2],w.z)||!inR(Math.abs(c[2]),w.absZ))return!1}return!0};` +
+  `let blocks=[];for(let k of b.look.blocks){let r=k.role==="reach"?null:(o.rules||[]).find(r=>hit(r.when,k));if(!r){blocks.push(k);continue}if(k.role!=="look")blocks.push({...k,role:"reach"});if(!r.hide)blocks.push({...k,...r.set,role:"look"})}` +
+  `for(let k of o.add||[])blocks.push(k);` +
+  `en.push({...b,number:o.number,shownAs:{number:o.number,version:""},name:o.name,robotName:o.robotName,region:o.region,colors:o.colors||b.colors,look:{...b.look,team:o.number,numberAs:{number:o.number},blocks},` +
+  `bumperNumber:o.bumperNumber?{...(b.bumperNumber||{}),numeral:o.bumperNumber.numeral,layout:o.bumperNumber.layout||(b.bumperNumber&&b.bumperNumber.layout)}:void 0,...(o.spec||{})})` +
+  `}catch(x){(globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]}).errors.push("robot "+o.number+": "+String(x&&x.message||x));try{console.warn("[nix] robot "+o.number+" failed to build:",x)}catch(y){}}});` : '';
 const wrapTry = x => 'try{' + x.replace(/^;/, '') + '}catch(e){(globalThis.__nixMods=globalThis.__nixMods||{chunks:{},models:{},errors:[]}).errors.push(String(e&&e.message||e));try{console.warn("[nix] a custom robot failed to build:",e)}catch(x){}}';
 // the robots are pushed right after the skins/identity normalisation passes; the tail ends in ';' (old builds) or ',' (newer builds, more passes follow)
-const inject = ('globalThis.__nixRoster=en;' + wrapTry(custom) + ';' + wrapTry(custom484) + ';' + (process.env.NO293 ? '' : wrapTry(custom293) + ';') + wrapTry(custom7166) + ';').replace(/\ben\.(push|find)\(/g, ARR + '.$1(').replace('__nixRoster=en;', '__nixRoster=' + ARR + ';');
+const inject = ('globalThis.__nixRoster=en;' + wrapTry(custom) + ';' + wrapTry(custom484) + ';' + (process.env.NO293 ? '' : wrapTry(custom293) + ';') + wrapTry(custom7166) + ';' + customFim).replace(/\ben\.(push|find)\(/g, ARR + '.$1(').replace('__nixRoster=en;', '__nixRoster=' + ARR + ';');
 patch(tail, tail.endsWith(';') ? tail + inject : tail + '(()=>{' + inject + '})(),', 'custom robots 10989, 484, 293 and 7166');
 fs.writeFileSync(path.join(OUT, ROSTER), s);
 // the spec panel (chunk 0rqolpxmcn8e6.js): shoot-on-move is derived from the AI brain; show the robot's own number for 10989
