@@ -14,6 +14,8 @@ const TEAM = process.argv[2] || '27';
     await s.ev(`(function(){ var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /^change$/i.test(x.innerText.trim());})[0]; b.click(); })()`); await sleep(5000);
     const find = `(function(){ var all=[].slice.call(document.querySelectorAll('button,[role=button],a,div')).filter(function(e){ var t=(e.innerText||'').trim(); var r=e.getBoundingClientRect(); return new RegExp('^${TEAM}\\\\b').test(t) && t.length < 140 && r.width > 120 && r.width < 400; }); if(!all.length) return null; all.sort(function(a,b){return a.getBoundingClientRect().width*a.getBoundingClientRect().height-b.getBoundingClientRect().width*b.getBoundingClientRect().height;}); var e=all[all.length-1]; e.scrollIntoView({block:'center'}); var r=e.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`;
     let c = await s.ev(find); if (!c) throw new Error('team ' + TEAM + ' not in the picker'); await sleep(400); c = await s.ev(find); await s.realClick(c.x, c.y); await sleep(1500);
+    // TURN_MS=<ms>: hold L on the setup screen to turn the robot's starting direction first (to see its other end)
+    if (process.env.TURN_MS) { await s.down('l'); await sleep(+process.env.TURN_MS); await s.up('l'); await sleep(600); }
     const drive = await s.ev(`(function(){ var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /^drive /i.test((x.innerText||'').trim());})[0]; var r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,t:b.innerText.trim()}; })()`);
     console.log(drive.t); await s.realClick(drive.x, drive.y); await sleep(2500);
     const r = await s.toMatch({ timeoutMs: 120000 }); console.log('match started:', r.ok);

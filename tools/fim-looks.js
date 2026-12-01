@@ -151,6 +151,11 @@ const textX = (word, x0, x1, zl, y, h, finish, color, part, facing) => { const p
 const textZ2 = (word, zAbs, xa, y, h, finish, color, part) => { const w = DATA.glyphs[word].width * h; return [...textZ(word, zAbs, zAbs + 0.002, xa, y, h, finish, color, part), ...textZ(word, -zAbs - 0.002, -zAbs, xa + w, y, h, finish, color, part)]; };
 // a line drawn on a side face (plane z): a thin box from (x0, y0) to (x1, y1)
 const stroke = (x0, y0, x1, y1, z, wid, finish, color, part) => ({ ...box([r4((x0 + x1) / 2), r4((y0 + y1) / 2), z], [r4(Math.hypot(x1 - x0, y1 - y0) + wid), wid, 0.002], finish, color, part), rot: [0, 0, r4(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI)] });
+// EngiNERDs' nerd face, traced from the team's logo image (mods/fim/nerd2337.json: shapes in (u, v), v up, u up to the aspect), drawn on an
+// end face (plane x = x0..x1, seen from +x when x0 > 0): its left edge at zl, its foot at y0, h tall
+const NERD = JSON.parse(fs.readFileSync(path.join(OUT, 'nerd2337.json'), 'utf8'));
+const nerdX = (x0, x1, zl, y0, h, finish, color, part) => { const plus = x0 > 0, P = ([u, v]) => [r4(y0 + v * h), r4(plus ? zl - u * h : zl + u * h)];
+  return NERD.shapes.map(S => ({ part: part || 'chassis', role: 'look', shape: 'plate', normal: 'x', finish, ...(color ? { color } : {}), outline: S.outline.map(P), holes: S.holes.map(q => q.map(P)), z: [r4(x0), r4(x1)] })); };
 const mi = (team, name, robotName, region, base, primary) => ({ number: team, name, robotName, region, base, colors: { primary, secondary: '#111111', accent: '#ffffff' }, numeral: String(team) });
 // 27's lettering (the text helpers are defined above): the foundation's name along its yellow top rail, RUSH on the clear hopper (seen through
 // the frame's window), from the team's photos
@@ -356,23 +361,49 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
     cyl([-0.335, 0.17, 0], [0, 0, 1], 0.022, 0.66, 'black', null, 'intake_arm', 20),
   ] };
 
-// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI): a double turret, both turrets turning a full 360 degrees (971's turn 95 each way);
-// black smoked walls with white sponsor logos, a black beam across the top lettered MOMENTUM in red (behind the turrets' swing), red frame
-// accents, red bumpers. Base: 971 (double turret). 971's net is not drawn (none on the robot; it stays for physics). ----
+// ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI), from the team's photos: a double turret with red shooter hoods sitting up on the walls,
+// both turrets turning a full 360 degrees (971's turn 95 each way); black smoked walls with the sponsors in white (PREMIER, gm, CYPRESS,
+// molex, MAIN, MAGNA), the team's nerd logo (traced from its logo) on the shooter end, a red net over the top, red corner posts, a black beam across the top lettered MOMENTUM in red (out of the turrets' swing), red frame rails, red bumpers. Base: 971 (double turret). 971's net is not drawn (none on the robot; it stays for physics). ----
 {
-  const R = '#e0243c';
+  const R = '#e0243c', W = '#f4f4f4', ZA = 0.3855;
+  // the sponsors in white on each side, as on the robot
+  const ell = (cx, cy, rx, ry, n) => Array.from({ length: n || 32 }, (_, k) => [r4(cx + rx * Math.cos(2 * Math.PI * k / (n || 32))), r4(cy + ry * Math.sin(2 * Math.PI * k / (n || 32)))]);
+  const logos = [
+    ...[1, -1].map(sg => sidePlate(sg > 0 ? ZA : -ZA - 0.002, sg > 0 ? ZA + 0.002 : -ZA, [[-0.315, 0.36], [-0.195, 0.36], [-0.195, 0.48], [-0.315, 0.48]], [[[-0.305, 0.37], [-0.205, 0.37], [-0.205, 0.47], [-0.305, 0.47]]], 'hdpe', W)),   // the big gm badge
+    ...textZ2('gm', ZA, -0.298, 0.39, 0.05, 'hdpe', W),
+    ...textZ2('PREMIER', ZA, -0.175, 0.47, 0.034, 'hdpe', W), ...textZ2('CYPRESS', ZA, -0.175, 0.41, 0.036, 'hdpe', W),
+    ...textZ2('molex', ZA, -0.31, 0.29, 0.03, 'hdpe', W), ...textZ2('MAIN', ZA, -0.17, 0.29, 0.03, 'hdpe', W), ...textZ2('MAGNA', ZA, -0.035, 0.29, 0.028, 'hdpe', W),
+  ];
+  // the shooter end, from the team's photos: a dark smoked end wall with the nerd logo (traced from the team's logo) and more sponsors
+  const XE = 0.345, NH = 0.33, face = [
+    // a solid black end wall behind the logos (a see-through panel here would hide the logos in front of it in the game's renderer)
+    { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'black', outline: [[0.1, -0.375], [0.53, -0.375], [0.53, 0.375], [0.1, 0.375]], holes: [], z: [XE - 0.004, XE - 0.001] },
+    ...nerdX(XE + 0.003, XE + 0.005, 0.335, 0.17, NH, 'powder', R),
+    { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'hdpe', color: W, outline: [[0.38, -0.02], [0.5, -0.02], [0.5, -0.14], [0.38, -0.14]], holes: [[[0.39, -0.03], [0.49, -0.03], [0.49, -0.13], [0.39, -0.13]]], z: [XE + 0.003, XE + 0.005] },
+    ...textX('gm', XE + 0.003, XE + 0.005, -0.033, 0.41, 0.05, 'hdpe', W),
+    ...textX('PREMIER', XE + 0.003, XE + 0.005, -0.16, 0.46, 0.03, 'hdpe', W), ...textX('CYPRESS', XE + 0.003, XE + 0.005, -0.16, 0.41, 0.03, 'hdpe', W),
+    ...textX('molex', XE + 0.003, XE + 0.005, -0.02, 0.3, 0.03, 'hdpe', W), ...textX('MAIN', XE + 0.003, XE + 0.005, -0.16, 0.3, 0.03, 'hdpe', W),
+  ];
+  // a black pedestal under each shooter (they sit up on the walls), and the red net over the whole top, just under the shooters' swing
+  const pedestals = [-0.2096, 0.2096].map(z => cyl([0.147, 0.43, z], [0, 1, 0], 0.055, 0.2, 'anodised', '#1c1c1e', 'chassis', 24));
+  const net = diamondNet(-0.3, 0.31, -0.37, 0.37, 0.527, 0.07, 'chassis').map(b => ({ ...b, finish: 'powder', color: R }));
+  // red corner posts (the robot's red frame)
+  const posts = [[-0.31, 0.38], [-0.31, -0.38], [0.315, 0.38], [0.315, -0.38]].map(([x, z]) => box([x, 0.34, z], [0.022, 0.38, 0.022], 'powder', R));
   looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
     turretRange: [-3.2289, 3.2289],                                                                                // a full turn and a bit (like 2056's), both turrets
+    // the two shooters sit up on the walls (the team's photos): lifted so their lowest piece clears the walls' top, they swing over the walls
+    // drawn only: their physics stays at 971's height, so the robot still fits under the trench
+    raise: { parts: ['turret_a', 'turret_b', 'hood_a', 'hood_b', 'flywheel_a', 'flywheel_b'], dy: 0.21, joint: ['turret_a', 'turret_b'], physics: false },
     rules: [
-      { when: { part: 'net' }, hide: true },
+      { when: { part: 'net' }, hide: true },                                                                     // 971's net sheet (the red net below replaces it)
       { when: { finish: 'clear' }, set: { finish: 'smokedDark' } },                                               // black smoked walls
-      { when: { part: ['turret_a', 'turret_b', 'hood_a', 'hood_b'], finish: 'aluminium' }, set: { finish: 'anodised', color: '#1c1c1e' } },
+      { when: { part: ['turret_a', 'turret_b', 'hood_a', 'hood_b'], finish: 'aluminium' }, set: { finish: 'powder', color: R } },   // the red shooter housings
       { when: { part: 'chassis', shape: 'plate', finish: 'aluminium' }, set: { finish: 'anodised', color: '#202022' } },
     ],
     add: [
-      box([-0.11, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                        // the MOMENTUM beam (out of the turrets' swing), lettered on both faces
-      ...textX('MOMENTUM', -0.1335, -0.1305, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', -0.0895, -0.0865, 0.16, 0.518, 0.036, 'powder', R, null, 1),
-      ...[[-0.2, 0.4], [-0.05, 0.27], [0.15, 0.42]].flatMap(([x, y]) => [box([x, y, 0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2'), box([x, y, -0.384], [0.1, 0.08, 0.003], 'hdpe', '#f2f2f2')]),   // white logo panels
+      box([-0.125, 0.535, 0], [0.04, 0.05, 0.72], 'black'),                                                       // the MOMENTUM beam (out of the turrets' swing), lettered on both faces
+      ...textX('MOMENTUM', -0.1485, -0.1455, -0.16, 0.518, 0.036, 'powder', R), ...textX('MOMENTUM', -0.1045, -0.1015, 0.16, 0.518, 0.036, 'powder', R, null, 1),
+      ...logos, ...face, ...posts, ...pedestals, ...net,
       box([-0.318, 0.19, 0], [0.012, 0.05, 0.74], 'powder', R),                                                   // red lip along the front bottom
       box([0, 0.175, 0.384], [0.62, 0.06, 0.004], 'powder', R), box([0, 0.175, -0.384], [0.62, 0.06, 0.004], 'powder', R),   // the red band along the bottom of the sides
     ] };
