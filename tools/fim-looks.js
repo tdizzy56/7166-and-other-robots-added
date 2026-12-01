@@ -239,39 +239,46 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
 }
 
 // ---- 2767 Stryke Force (Kalamazoo, MI): a large corner turret, raised so its hood at full extension is level with the top of a big tall hopper
-// like 2481's (clear walls in an aluminium frame, 29.1 in tall), stepped around the turret's corner clear of its whole swing; black fingers along the hopper's top edges, black and yellow, the yellow
-// "stryker" plate, red bumpers. Base: 2056 (corner turret); its net is not drawn (none on the robot; it stays for physics), its roof goes up
-// to 2481's height and it holds 100 (too tall for the trench now, like 2481). ----
+// like 2481's: one clear box, full height from the frame to 29.1 in, on a light aluminium edge frame, in an L around the turret's corner and
+// clear of its whole swing; a smoked lip over the intake, a yellow stripe under the rim, the yellow "stryker" plate, red bumpers. Base: 2056
+// (corner turret); its net and lower side walls are not drawn (both stay for physics), its roof goes up to 2481's height and it holds 100
+// (too tall for the trench now, like 2481). ----
 {
   const Yl = '#f5c400', TP = [0.133, -0.184];
-  // the big hopper's footprint: the front (intake) part across the full width, plus the rear corner away from the turret (an L around it)
+  // the hopper's footprint: the front (intake) part across the full width, plus the rear corner away from the turret (an L around it)
   // XS, ZS: the step's walls, 0.215 m from the turret's pivot (its swing reaches 0.194 m with the hood up), rails included
-  const XF = -0.314, XS = -0.1, XB = 0.317, ZS = 0.05, Z = 0.372, Y1 = 0.372, Y0 = 0.53, YT = 0.739, T = 0.004, AL = 0.025;
-  const wall = (x0, x1, z0, z1, y0, y1) => box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.max(T, x1 - x0), y1 - y0, Math.max(T, z1 - z0)], 'clear');
+  // heights: YB the side panels' foot (on the frame rail), YF the front panel's foot (above the drawer, which slides out under it), YS the step's
+  // foot (the turret corner's floor), YT the top
+  const XF = -0.314, XS = -0.1, XB = 0.317, ZS = 0.05, Z = 0.38, YB = 0.2, YF = 0.56, YS = 0.37, YT = 0.739, T = 0.004, AL = 0.02;
+  const pane = (x0, x1, z0, z1, y0, y1) => box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [Math.max(T, x1 - x0), y1 - y0, Math.max(T, z1 - z0)], 'clear');
   const post = (x, z, y0) => box([x, (y0 + YT) / 2, z], [AL, YT - y0, AL], 'aluminium');
-  const railX = (x0, x1, z, y) => box([(x0 + x1) / 2, y, z], [x1 - x0 + AL, AL, AL], 'aluminium');
-  const railZ = (z0, z1, x, y) => box([x, y, (z0 + z1) / 2], [AL, AL, z1 - z0 + AL], 'aluminium');
-  const ym = (Y0 + YT) / 2, hop = [
-    wall(XF, XF, -Z, Z, Y0, YT),                     // front, over the intake
-    wall(XF, XS, -Z, -Z, Y0, YT),                    // the turret-side wall, up to the step
-    wall(XS, XS, -Z, ZS, Y0, YT),                    // the step that faces the turret
-    wall(XS, 0.085, ZS, ZS, Y0, YT), wall(0.085, XB, ZS, ZS, Y1, YT),   // the step along the turret's inner side
-    wall(XB, XB, ZS, Z, Y1, YT),                     // the back of the rear corner
-    wall(XF, XB, Z, Z, Y0, YT), wall(0.085, XB, Z, Z, Y1, Y0),          // the far side, full length
-    // the frame, like 2481's grid: posts at the corners and along the long walls, a rim on top, a rail half way up
-    post(XF, -Z, Y1), post(XF, Z, Y1), post(XF, 0, Y0), post(XS, -Z, Y1), post(XS, ZS, Y0), post(XB, ZS, Y1), post(XB, Z, Y1), post(-0.13, Z, Y0), post(0.085, Z, Y1), post(0.085, ZS, Y1), post(-0.19, -Z, Y0),
+  const railX = (x0, x1, z, y, f, c) => box([(x0 + x1) / 2, y, z], [x1 - x0 + AL, AL, AL], f || 'aluminium', c);
+  const railZ = (z0, z1, x, y, f, c) => box([x, y, (z0 + z1) / 2], [AL, AL, z1 - z0 + AL], f || 'aluminium', c);
+  const XM = (XF + XB) / 2, hop = [
+    // the panes
+    pane(XF, XF, -Z, Z, YF, YT),                     // front, over the drawer
+    pane(XF, XS, -Z, -Z, YB, YT),                    // the turret side, up to the step
+    pane(XS, XS, -Z, ZS, YS, YT),                    // the step facing the turret
+    pane(XS, XB, ZS, ZS, YS, YT),                    // the step along the turret's inner side
+    pane(XB, XB, ZS, Z, YS, YT),                     // the back of the rear corner
+    pane(XF, XB, Z, Z, YB, YT),                      // the far side, full length
+    pane(XS, XB, -Z, -Z, YB, 0.42),                  // a low pane under the turret's corner, below its swing
+    // the frame: posts on the corners and mid-side, a rim on top, rails at the front pane's foot and along the bottom
+    post(XF, -Z, YB), post(XF, Z, YB), post(XS, -Z, YB), post(XS, ZS, YS), post(XB, ZS, YS), post(XB, Z, YB), post(XM, Z, YB), post(XF, 0, YF),
     railZ(-Z, Z, XF, YT), railX(XF, XS, -Z, YT), railZ(-Z, ZS, XS, YT), railX(XS, XB, ZS, YT), railZ(ZS, Z, XB, YT), railX(XF, XB, Z, YT),
-    railZ(-Z, Z, XF, ym), railX(XF, XS, -Z, ym), railX(XF, XB, Z, ym), railZ(ZS, Z, XB, ym),
+    railZ(-Z, Z, XF, YF), railX(XF, XS, -Z, YF), railX(XF, XB, Z, YF),
+    railX(XF, XS, -Z, YB), railX(XF, XB, Z, YB), railX(XS, XB, -Z, 0.42),
+    // Stryke Force's yellow: a stripe under the rim on the outside faces
+    railX(XF, XB, Z + 0.012, YT - 0.03, 'powder', Yl), railZ(-Z, Z, XF - 0.012, YT - 0.03, 'powder', Yl), railX(XF, XS, -Z - 0.012, YT - 0.03, 'powder', Yl),
+    // a smoked lip over the intake, like 2481's smoked top
+    { part: 'chassis', role: 'look', shape: 'plate', normal: 'y', finish: 'smoked', outline: [[-Z, XF], [Z, XF], [Z, XF + 0.09], [-Z, XF + 0.09]], holes: [], z: [YT - 0.002, YT + 0.002] },
   ];
-  const fingers = [], FY = YT + 0.045;
-  for (const x of [-0.27, -0.18]) fingers.push(box([x, FY, -Z - 0.006], [0.08, 0.09, T], 'black'));
-  for (const x of [-0.25, -0.1, 0.05, 0.2]) fingers.push(box([x, FY, Z + 0.006], [0.08, 0.09, T], 'black'));
-  for (const z of [-0.25, -0.05, 0.15, 0.3]) fingers.push(box([XF - 0.006, FY, z], [T, 0.09, 0.08], 'black'));
+  const fingers = [];
   // the turret sits up on a short pedestal: lifted 0.097 m, the top of its hood at full extension (0.642 m on 2056 + 0.097) meets the hopper's
   // top (0.739 m) -- measured from the hood's drawn pieces turned to the end of its range
   const DY = 0.097, TB = 0.373, tower = [
-    box([TP[0], (Y1 + TB + DY) / 2, TP[1]], [0.15, TB + DY - Y1, 0.15], 'anodised', '#1c1c1e'),                       // the tower the balls ride up
-    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => box([TP[0] + a * 0.075, (Y1 + TB + DY) / 2, TP[1] + b * 0.075], [AL, TB + DY - Y1, AL], 'aluminium')),
+    box([TP[0], (YS + TB + DY) / 2, TP[1]], [0.15, TB + DY - YS, 0.15], 'anodised', '#1c1c1e'),                       // the tower the balls ride up
+    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => box([TP[0] + a * 0.075, (YS + TB + DY) / 2, TP[1] + b * 0.075], [AL, TB + DY - YS, AL], 'aluminium')),
   ];
   looks[2767] = { ...mi(2767, 'Stryke Force', '2026 robot', 'Kalamazoo, MI', 2056, '#c8102e'),
     raise: { parts: ['turret', 'hood', 'shooter_wheel', 'backspin_wheels'], dy: DY, joint: 'turret' },
@@ -281,10 +288,11 @@ looks[6090] = { ...mi(6090, 'Wayland Wildcats', '2026 robot', 'Wayland, MI', 978
       { when: { finish: 'accent' }, set: { finish: 'powder', color: Yl } },
       { when: { part: 'chassis', finish: 'hdpe' }, set: { finish: 'black' } },
       { when: { part: 'intake_slide', finish: 'hdpe' }, set: { finish: 'black' } },
+      { when: { part: 'chassis', finish: 'clear', absZ: [0.33, 0.42] }, hide: true },                           // 2056's lower side walls: the new panes
     ],
-    // the big hopper in play: 2481's roof height (29.1 in) and about its capacity; a cover keeps balls out of the space beside the turret,
-    // outside the stepped wall; the robot's front body, drawer and far side reach up to the new top
-    hopper: { capacity: 100, roof: YT, boardTop: [0.08509, YT], net: { max: 0.80, covers: [{ y: 0.365252, circle: [0.13335, -0.18415, 0.197612] }, { y: 0.365252, x: [0.08509, 0.323088], z: [-0.34671, 0.36449] }, { y: 0.5334, x: [XS, 0.08509], z: [-0.34671, ZS] }] } },
+    // the big hopper in play: 2481's roof height (29.1 in) and about its capacity; covers keep balls out of the turret's corner (outside the
+    // stepped panes, down to the turret's base); the robot's front body, drawer and far side reach up to the new top
+    hopper: { capacity: 100, roof: YT, boardTop: [0.08509, YT], net: { max: 0.80, covers: [{ y: 0.365252, circle: [0.13335, -0.18415, 0.197612] }, { y: 0.365252, x: [0.08509, 0.323088], z: [-0.34671, 0.36449] }, { y: 0.365252, x: [XS, 0.08509], z: [-0.34671, ZS] }] } },
     hullTop: { names: ['body_front', 'drawer', 'side_pz'], top: YT },
     add: [
       cyl([TP[0], 0.385, TP[1]], [0, 1, 0], 0.165, 0.022, 'anodised', '#1c1c1e', 'turret', 48),                  // the big turret: a wide black turntable
