@@ -25,7 +25,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       console.log('leaderboard board:', await page.evaluate(() => { const p = document.getElementById('nix-lb-panel'); return p ? (p.querySelector('.lb-list') || p).innerText.replace(/\s+/g, ' ').slice(0, 160) : 'no panel'; }));
       await page.screenshot({ path: 'shots/ext-board.png' }); await page.keyboard.press('Escape'); await sleep(500); }
     else console.log('leaderboard: BOARD button missing');
-    for (const team of ['7166', '3538', '2767']) { await toSetup(); const c = await pick(team); console.log('picked', team + ':', c ? 'ok' : 'NOT FOUND', '| model:', await page.evaluate(n => ((globalThis.__nixMods || {}).models || {})[n] || '-', team)); if (c) await shoot(c, team); }
+    for (const team of ['7166', '3538', '2767']) { await toSetup(); const c = await pick(team); let model = '-'; for (let i = 0; i < 30 && c; i++) { model = await page.evaluate(n => ((globalThis.__nixMods || {}).models || {})[n] || '-', team); if (model !== '-' || !/^(7166|2767)$/.test(team)) break; await sleep(500); }   // the CAD models load in the background
+      console.log('picked', team + ':', c ? 'ok' : 'NOT FOUND', '| model:', model); if (c) await shoot(c, team); }
     // a FIM robot: the result guard must be on once it is picked
     await toSetup(); await pick('3668'); await click('^drive '); await sleep(2500);
     console.log('result guard with 3668 picked:', await page.evaluate(() => !!window.__nixActive));

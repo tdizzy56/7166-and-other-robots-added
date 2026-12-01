@@ -18,6 +18,7 @@ function __nixPost(R, c, H) {
   if (c && c.number === 484 && typeof __bruPost === "function") return __bruPost(R, c, H);
   if (c && c.number === 293 && typeof __spikePost === "function") return __spikePost(R, c, H);
   if (c && c.number === 7166 && typeof __thunderPost === "function") return __thunderPost(R, c, H);
+  if (c && c.number === 2767 && typeof __strykePost === "function") return __strykePost(R, c, H);   // Stryke Force, from its CAD (mods/stryke-render.js)
   if (!c || c.number !== 10989) return R;
   try {
     // 1. hide the game's own meshes (keep groups: the bumper is a group of meshes)
