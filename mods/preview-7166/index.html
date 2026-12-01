@@ -43,6 +43,7 @@ onwheel = e => { dist = Math.max(0.3, Math.min(8, dist * (e.deltaY > 0 ? 1.1 : 0
 onresize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
 view(Q.get('view') || 'iso');
+if (Q.has('cam')) { const c = Q.get('cam').split(',').map(Number); [az, el, dist] = c; if (c.length >= 6) target.set(c[3], c[4], c[5]); place(); }   // ?cam=az,el,dist[,tx,ty,tz] for close-ups
 const lut = new Float32Array(256); for (let i = 0; i < 256; i++) lut[i] = Math.pow(i / 255, 2.2);
 Promise.all([fetch('robot.json').then(r => r.json()), fetch('robot.bin').then(r => r.arrayBuffer())]).then(([M, B]) => {
   const GM = M.game, root = new THREE.Group(); scene.add(root);
