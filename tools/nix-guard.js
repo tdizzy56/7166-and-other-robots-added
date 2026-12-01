@@ -67,10 +67,10 @@
     const start = Date.now(); let el = null, open = false;
     const COL = { ok: ['#0f3d24', '#1f8f55', '#b8f5d2'], bad: ['#4a1414', '#c0392b', '#ffd0cb'], warn: ['#4a3a10', '#c99a1c', '#ffe9a8'], wait: ['#1d2430', '#4a5568', '#cbd5e1'] };
     const state = () => {
-      const S = window.__nixMods || { chunks: {}, models: {}, errors: [] }, ch = Object.entries(S.chunks || {}), badC = ch.filter(e => !/^patched/.test(e[1])), md = Object.entries(S.models || {}), badM = md.filter(e => e[1] !== 'ok'), errs = S.errors || [];
+      const S = window.__nixMods || { chunks: {}, models: {}, errors: [] }, ch = Object.entries(S.chunks || {}), badC = ch.filter(e => !/^patched/.test(e[1])), md = Object.entries(S.models || {}), dl = md.filter(e => /^downloading/.test(e[1])), badM = md.filter(e => e[1] !== 'ok' && !/^downloading/.test(e[1])), errs = S.errors || [];   // a first-use model download is a wait, not an error
       const lines = [];
       ch.forEach(e => lines.push((/^patched/.test(e[1]) ? 'OK    ' : 'ERROR ') + e[0] + (/^patched/.test(e[1]) ? '' : ' - ' + e[1])));
-      md.forEach(e => lines.push((e[1] === 'ok' ? 'OK    ' : 'ERROR ') + 'model ' + e[0] + (e[1] === 'ok' ? '' : ' - ' + e[1])));
+      md.forEach(e => lines.push((e[1] === 'ok' ? 'OK    ' : /^downloading/.test(e[1]) ? 'WAIT  ' : 'ERROR ') + 'model ' + e[0] + (e[1] === 'ok' ? '' : ' - ' + e[1])));
       errs.forEach(e => lines.push('ERROR ' + e));
       const opt = S.engineOptional || [], optOn = opt.some(n => S.chunks[n]);
       const miss = (S.expected || []).filter(n => !S.chunks[n] && !(optOn && opt.indexOf(n) >= 0)); if (miss.length && Date.now() - start > 12000) miss.forEach(n => { badC.push([n, 'not found: the game changed']); lines.push('ERROR ' + n + ' - not found: the game changed'); });
@@ -83,6 +83,7 @@
         if (changed && up && up.tag) return { k: 'bad', t: 'Game updated: mod update ' + up.tag + ' available', d: lines };
         return { k: 'bad', t: 'Mods error: ' + (changed ? 'the game was updated' : 'see details'), d: lines };
       }
+      if (dl.length) return { k: 'wait', t: 'Downloading robot models...', d: lines };
       if (ch.length) return { k: up && up.tag ? 'warn' : 'ok', t: up && up.tag ? 'Mods loaded, update ' + up.tag + ' available' : 'Mods loaded successfully', d: lines };
       if (Date.now() - start > 8000) return { k: 'warn', t: 'Mods not active', d: ['The extension is on but none of the game files were patched.', 'Try reloading the page, or check chrome://extensions.'] };
       return { k: 'wait', t: 'Loading mods...', d: ['Waiting for the game files.'] };

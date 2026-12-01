@@ -29,11 +29,11 @@ function accessor(ai) { const a = g.accessors[ai], bv = g.bufferViews[a.bufferVi
 const hsv = c => { const [r, g2, b] = c, mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), d = mx - mn; let h = 0; if (d > 0) { if (mx === r) h = 60 * (((g2 - b) / d) % 6); else if (mx === g2) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g2) / d + 4); } if (h < 0) h += 360; return [h, mx ? d / mx : 0, mx]; };
 const isOrange = c => { const [h, s, v] = hsv(c); return h >= 12 && h <= 50 && s >= 0.6 && v >= 0.55; };
 const BLACK = [20, 20, 20], RED = [205, 28, 30], DARK = [38, 38, 40];
-// Colours from the team's photos where the CAD differs: the top launcher roller (next to the hopper) is red, the hopper/intake frame
+// Colours from the team's photos where the CAD differs: the main drum is red, the hopper/intake frame
 // (white in the CAD) is black like the rest of the hopper box, and the belly pan (light blue in the CAD) is dark.
 function recolour(p, prims) {
   const full = p.path.join(' > ');
-  if (/Configurable Roller Assembly <6>/.test(full) && /^(Silicone Grip|Polycarbonate Tube)$/.test(p.nm)) return prims.map(x => ({ ...x, color: RED, alpha: 1 }));
+  if (/V2 Launcher/.test(p.path[1] || '') && /^(3 in Silicon|Metal Tube)$/.test(p.nm)) return prims.map(x => ({ ...x, color: RED, alpha: 1 }));   // the main drum (3 in silicone over a metal tube)
   if (/offseason/.test(p.path[1] || '')) return prims.map(x => (Math.min(...x.color) > 215 ? { ...x, color: BLACK } : x));
   if (/Drivetrain/.test(p.path[1] || '') && p.nm === 'Part 17') return prims.map(x => ({ ...x, color: DARK }));
   return prims; }
