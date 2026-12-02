@@ -4,6 +4,7 @@
   <p><b>Custom robots, AI opponents and an optional golden-hour look<br>for the FRC REBUILT simulator.</b></p>
   <p>
     <a href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest"><img src="https://img.shields.io/github/v/release/vrobot-2/nix-10989-rebuilt-sim?style=for-the-badge&label=download&color=facc15" alt="Latest release"></a>
+    <a href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases"><img src="https://img.shields.io/github/downloads/vrobot-2/nix-10989-rebuilt-sim/total?style=for-the-badge&label=downloads&color=0c0c0d&labelColor=facc15" alt="Total downloads"></a>
     <a href="https://rebuilt.frsim.com/"><img src="https://img.shields.io/badge/play-rebuilt.frsim.com-2563eb?style=for-the-badge" alt="FRC REBUILT sim"></a>
     <a href="https://frsmods.team10989.org"><img src="https://img.shields.io/badge/website-frsmods.team10989.org-0c0c0d?style=for-the-badge&labelColor=facc15&color=0c0c0d" alt="FRS Mods website"></a>
   </p>

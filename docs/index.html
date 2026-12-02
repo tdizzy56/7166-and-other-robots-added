@@ -84,12 +84,13 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 .ring.on{opacity:.9}.ring.big{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(250,204,21,.18)}
 @media(hover:none){.ring{display:none}}
 .warn{display:flex;gap:12px;align-items:flex-start;max-width:640px;margin:-16px 0 36px;padding:10px 14px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fca5a5;font-size:13.5px;line-height:1.45;opacity:0;animation:rise2 .7s .3s cubic-bezier(.2,.8,.2,1) forwards}.warn b{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#f87171;white-space:nowrap;padding-top:2px}
+.dl{margin-left:auto;align-self:center;font:500 12px var(--mono);color:var(--mute);display:none}.dl b{color:var(--y)}nav .v{margin-left:16px}nav .dl.on{display:block}@media(max-width:560px){nav .dl{display:none!important}}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
-<nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
+<nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
 <h1>Mod the <em>sim.</em></h1>
 <p class="lead">A browser extension for the FRC REBUILT simulator: custom robots, AI bots, in-game scouting and an optional graphics overhaul.</p>
-<div class="row"><a class="btn y" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
+<div class="row"><a class="btn y" id="dlbtn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
 <div class="warn"><b>No cheating</b><span>This mod does not allow cheating. It has many failsafes and safeguards that block modded robots and bots from posting scores.</span></div>
 <img class="shot hero" src="img/home.png" alt="The sim with mods loaded">
 <div class="eyebrow rv">What it adds</div>
@@ -104,7 +105,14 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 <div class="eyebrow rv">Changelog</div><div class="cl rv" id="cl"></div>
 <footer>Fan project, not affiliated with FIRST or FRS. Do not submit scores with a modded robot or with bots on. Bot AI by tdizzy56 and scouting data by First Pick, both used with permission. Built by Team 10989.</footer>
 </div>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="changelog-data.js"></script>
+<script>
+(function(){var b=document.getElementById('dlbtn');if(b)b.addEventListener('click',function(){try{window.va('event',{name:'download_click'})}catch(e){}});
+var el=document.getElementById('dl'),n=document.getElementById('dln'),K='frsDl',c=null;try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+function show(v){n.textContent=v.toLocaleString();el.classList.add('on')}
+if(c&&Date.now()-c.t<36e5){show(c.v)}else{fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=100').then(function(r){return r.json()}).then(function(rs){var v=0;rs.forEach(function(r){(r.assets||[]).forEach(function(a){v+=a.download_count||0})});show(v);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),v:v}))}catch(e){}}).catch(function(){if(c)show(c.v)})}})();
+</script>
 <script>
 (function(){var c=document.getElementById('topo'),x=c.getContext('2d'),W,H,dpr=Math.min(2,window.devicePixelRatio||1),m={x:-999,y:-999,tx:-999,ty:-999,v:0},t=0,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 var spot=document.querySelector('.spot'),ring=document.querySelector('.ring'),rx=-99,ry=-99;
