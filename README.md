@@ -95,6 +95,10 @@ $env:FRC_VISIBLE=1; node tools/frsim-preview.js
 
 The extension contains none of the game's code, only the edits. It hooks the game's module loader and applies shape-matched patches, so small game updates that rename minified variables usually keep working. When a patch cannot be found, the game is left unmodified and the status pill says which part failed. See [`docs/KNOWLEDGE-BASE.md`](docs/KNOWLEDGE-BASE.md) for the full architecture.
 
+## Updating
+
+Patch rules update by themselves. For a new extension version, click **UPDATE** in the mod menu: the update page asks once for the folder you loaded the extension from, then downloads the latest GitHub release, writes it into that folder and reloads the extension. Do not point it at your development `mods/extension` folder (it would be overwritten by the release).
+
 ## Credits
 
 This project only exists because other people published their work:
