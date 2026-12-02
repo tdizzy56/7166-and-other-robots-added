@@ -57,7 +57,7 @@
     $('logclose').onclick = function () { toggleChangelog(false, ver); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('log-open')) { e.preventDefault(); toggleChangelog(false, ver); } });
     var L = await load(), s = L.s;
-    if (L.up && L.up.tag && cmp(L.up.tag, ver) > 0) { var u = $('update'); u.textContent = L.up.tag + ' →'; u.href = chrome.runtime.getURL('update.html'); u.onclick = function (e) { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('update.html#go') }); window.close(); }; u.style.display = 'inline-flex'; }
+    if (L.up && L.up.tag && cmp(L.up.tag, ver) > 0) { var u = $('update'); u.textContent = L.up.tag + ' →'; u.href = L.up.url; u.style.display = 'inline-flex'; }
     ['badge', 'phoenix', 'bruiser', 'spike'].forEach(function (k) { $(k).checked = s[k] !== false; $(k).onchange = function () { s[k] = $(k).checked; save(s); changed(); dim(); }; });
     // graphics overhaul: on/off plus a named look (the values the page-side tools/ext-gfx.js reads)
     var g = Object.assign({ on: false, preset: 'golden' }, L.g || {});
