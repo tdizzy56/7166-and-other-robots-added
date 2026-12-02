@@ -7,7 +7,8 @@ const edge = ['ProgramFiles(x86)', 'ProgramFiles'].map(v => process.env[v] && pa
 const ps = (cmd, env) => execFileSync('powershell.exe', ['-NoProfile', '-Command', cmd], { env: { ...process.env, ...env } }).toString();
 
 fs.rmSync(zip, { force: true });                                     // Compress-Archive adds to an existing zip, so start from nothing
-ps('Set-Location -LiteralPath $env:NIX_EXT; Compress-Archive -Path * -DestinationPath $env:NIX_ZIP', { NIX_EXT: ext, NIX_ZIP: zip });
+// bsdtar (tar.exe, ships with Windows 10+) writes forward-slash paths; Compress-Archive wrote backslashes, which break unzip on Mac/Linux
+execFileSync(process.env.SystemRoot ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar', ['-a', '-cf', zip, '-C', ext, ...fs.readdirSync(ext)]);
 const list = ps('Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [IO.Compression.ZipFile]::OpenRead($env:NIX_ZIP); $z.Entries | ForEach-Object { $_.FullName }; $z.Dispose()', { NIX_ZIP: zip }).trim().split(/\r?\n/);
 if (list.some(n => /\.(pem|crx)$/i.test(n)) || !list.includes('manifest.json')) { fs.rmSync(zip, { force: true }); throw new Error('the zip has the wrong contents: ' + list.join(', ')); }
 console.log('zip holds ' + list.length + ' files, manifest at the top, no key');

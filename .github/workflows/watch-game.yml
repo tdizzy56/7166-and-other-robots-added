@@ -32,7 +32,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download --pattern nix-extension.zip --dir /tmp/rel
-          mkdir -p mods/extension && unzip -q /tmp/rel/nix-extension.zip -d mods/extension
+          # older release zips were made on Windows with backslash paths: normalise while extracting
+          python3 - <<'PY'
+          import zipfile, os
+          z = zipfile.ZipFile('/tmp/rel/nix-extension.zip')
+          for i in z.infolist():
+              name = i.filename.replace(chr(92), '/')
+              p = os.path.join('mods/extension', name)
+              if name.endswith('/'):
+                  os.makedirs(p, exist_ok=True)
+                  continue
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              open(p, 'wb').write(z.read(i))
+          PY
       - name: Smoke test against the live game
         id: smoke
         if: steps.build.outputs.changed == 'true' || inputs.force
