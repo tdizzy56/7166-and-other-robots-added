@@ -369,9 +369,10 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
 
 // ---- 2337 EngiNERDs "Momentum" (Grand Blanc, MI), from the team's photos: a trench bot with a double turret, red shooter hoods sitting in the
 // top of the robot under the net, both turrets turning a full 360 degrees (971's turn 95 each way); black smoked walls with the sponsors in white
-// (PREMIER, gm, CYPRESS, molex, MAIN, MAGNA), the team's nerd logo (traced from its logo) on the shooter end, a red net over the top (971's own
-// net, so it only bulges up out of the robot when the hopper is full), red corner posts, a black beam across the top lettered MOMENTUM in red
-// (out of the turrets' swing), red frame rails, red bumpers. Base: 971 (double turret). Everything but a full net stays under the trench. ----
+// (PREMIER, gm, CYPRESS, molex, MAIN, MAGNA), a low black panel on the shooter end with the nerd face and "The EngiNERDs" (the team's photo of
+// that end), red shooter housings lettered v and m, a red net over the top (971's own net, so it only bulges up out of the robot when the hopper
+// is full), black corner posts, a black beam across the top lettered MOMENTUM in red
+// (out of the turrets' swing), red bumpers. Base: 971 (double turret). Everything but a full net stays under the trench. ----
 {
   const R = '#e0243c', W = '#f4f4f4', ZA = 0.3855;
   // the sponsors in white on each side, as on the robot
@@ -382,18 +383,36 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
     ...textZ2('PREMIER', ZA, -0.175, 0.47, 0.034, 'hdpe', W), ...textZ2('CYPRESS', ZA, -0.175, 0.41, 0.036, 'hdpe', W),
     ...textZ2('molex', ZA, -0.31, 0.29, 0.03, 'hdpe', W), ...textZ2('MAIN', ZA, -0.17, 0.29, 0.03, 'hdpe', W), ...textZ2('MAGNA', ZA, -0.035, 0.29, 0.028, 'hdpe', W),
   ];
-  // the shooter end, from the team's photos: a dark smoked end wall with the nerd logo (traced from the team's logo) and more sponsors
-  const XE = 0.345, NH = 0.33, face = [
-    // a solid black end wall behind the logos (a see-through panel here would hide the logos in front of it in the game's renderer)
-    { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'black', outline: [[0.1, -0.375], [0.53, -0.375], [0.53, 0.375], [0.1, 0.375]], holes: [], z: [XE - 0.004, XE - 0.001] },
-    ...nerdX(XE + 0.003, XE + 0.005, 0.335, 0.17, NH, 'powder', R),
-    { part: 'chassis', role: 'look', shape: 'plate', normal: 'x', finish: 'hdpe', color: W, outline: [[0.38, -0.02], [0.5, -0.02], [0.5, -0.14], [0.38, -0.14]], holes: [[[0.39, -0.03], [0.49, -0.03], [0.49, -0.13], [0.39, -0.13]]], z: [XE + 0.003, XE + 0.005] },
-    ...textX('gm', XE + 0.003, XE + 0.005, -0.033, 0.41, 0.05, 'hdpe', W),
-    ...textX('PREMIER', XE + 0.003, XE + 0.005, -0.16, 0.46, 0.03, 'hdpe', W), ...textX('CYPRESS', XE + 0.003, XE + 0.005, -0.16, 0.41, 0.03, 'hdpe', W),
-    ...textX('molex', XE + 0.003, XE + 0.005, -0.02, 0.3, 0.03, 'hdpe', W), ...textX('MAIN', XE + 0.003, XE + 0.005, -0.16, 0.3, 0.03, 'hdpe', W),
+  // the shooter end, from the team's photo of it: a low black panel (up to 0.3 m, over the bumper) with the nerd face and "The EngiNERDs" on the
+  // left and GRAND BLANC HIGH SCHOOL VARSITY ROBOTICS TEAM in red on the right; above it the end is open, so the two shooters show, each a red
+  // housing on its red turret disc, lettered v and m (m v = momentum); black corner posts and a black top rail at this end
+  const XE = 0.345, PT = 0.30, F0 = XE + 0.003, F1 = XE + 0.005, xp = (x0, x1, a, b) => ({ part: 'chassis', role: 'look', shape: 'plate', normal: 'x', z: [x0, x1], ...a, ...b });
+  const face = [
+    // a solid black panel behind the logos (a see-through panel here would hide the logos in front of it in the game's renderer)
+    xp(XE - 0.004, XE - 0.001, { finish: 'black' }, { outline: [[0.1, -0.375], [PT, -0.375], [PT, 0.375], [0.1, 0.375]], holes: [] }),
+    ...nerdX(F0, F1, 0.342, 0.16, 0.125, 'powder', R),
+    // "The EngiNERDs" in white over the face, with a black shadow so it reads over the red
+    ...textX('The', F1, F1 + 0.001, 0.2975, 0.2385, 0.024, 'black'), ...textX('EngiNERDs', F1, F1 + 0.001, 0.3025, 0.1875, 0.044, 'black'),
+    ...textX('The', F1 + 0.001, F1 + 0.003, 0.30, 0.241, 0.024, 'hdpe', W), ...textX('EngiNERDs', F1 + 0.001, F1 + 0.003, 0.305, 0.19, 0.044, 'hdpe', W),
+    xp(F0, F1, { finish: 'powder', color: R }, { outline: circle(0.172, 0.138, 0.016, 20), holes: [circle(0.172, 0.138, 0.011, 20)] }),       // the little red ring logo
+    xp(F0, F1, { finish: 'hdpe', color: W }, { outline: [[0.155, 0.1], [0.165, 0.1], [0.165, 0.02], [0.155, 0.02]], holes: [] }),        // a white sticker
+    ...[['GRAND BLANC', 0.198], ['HIGH SCHOOL', 0.178], ['VARSITY ROBOTICS TEAM', 0.158]].map(([w, y]) => textX(w, F0, F1, r4(-0.17 + DATA.glyphs[w].width * 0.014 / 2), y, 0.014, 'powder', R)).flat(),
+    box([0.334, 0.52, 0], [0.024, 0.024, 0.76], 'black'),                                                       // the black top rail along this end
+    xp(XE - 0.004, XE - 0.001, { finish: 'clear' }, { outline: [[PT, -0.375], [0.508, -0.375], [0.508, 0.375], [PT, 0.375]], holes: [] }),   // clear polycarbonate above the panel
   ];
-  // red corner posts (the robot's red frame)
-  const posts = [[-0.31, 0.38], [-0.31, -0.38], [0.315, 0.38], [0.315, -0.38]].map(([x, z]) => box([x, 0.34, z], [0.022, 0.38, 0.022], 'powder', R));
+  // the shooter housings: red covers on the turrets (a front face and a top), lettered v (left, seen from this end) and m (right) in black.
+  // On the turrets' parts, so they turn with them; given at 971's height (the raise below draws them 0.07 m lower, with the turrets)
+  const UP = 0.07, housing = (part, sg, word) => { const z0 = sg > 0 ? 0.118 : -0.301, z1 = sg > 0 ? 0.301 : -0.118, zc = sg * 0.2096, w = DATA.glyphs[word].width * 0.045;
+    return [
+      { part, role: 'look', shape: 'plate', normal: 'x', finish: 'powder', color: R, outline: [[0.30 + UP, z0], [0.44 + UP, z0], [0.44 + UP, z1], [0.30 + UP, z1]], holes: [], z: [0.279, 0.283] },
+      { part, role: 'look', shape: 'plate', normal: 'y', finish: 'powder', color: R, outline: [[z0, 0.15], [z1, 0.15], [z1, 0.283], [z0, 0.283]], holes: [], z: [0.462 + UP, 0.466 + UP] },
+      ...textX(word, 0.283, 0.285, r4(zc + w / 2), 0.355 + UP, 0.045, 'black', null, part, 1),
+      // the shooter's motor at the foot of the housing, on its inner side, its brass-ringed end out the front (the team's photos)
+      cyl([0.275, 0.3 + UP, sg * 0.14], [1, 0, 0], 0.03, 0.07, 'black', null, part, 20), cyl([0.3125, 0.3 + UP, sg * 0.14], [1, 0, 0], 0.026, 0.005, 'brass', null, part, 20),
+    ]; };
+  const housings = [...housing('turret_b', 1, 'v'), ...housing('turret_a', -1, 'm')];
+  // black corner posts (the team's photos from the 2026 State Championship)
+  const posts = [[-0.31, 0.38], [-0.31, -0.38], [0.315, 0.38], [0.315, -0.38]].map(([x, z]) => box([x, 0.34, z], [0.022, 0.38, 0.022], 'black'));
   looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
     fireRate: 9,                                                                                               // 9 balls a second between the two shooters (971's 12)
     hopper: { capacity: 56 },                                                                                  // 60 balls in all: 56 in the hopper and 4 waiting in the shooters' feed (971: 55 + 4)
@@ -411,9 +430,8 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
     add: [
       box([-0.125, 0.512, 0], [0.04, 0.05, 0.72], 'black'),                                                       // the MOMENTUM beam (out of the turrets' swing, under the net), lettered on both faces
       ...textX('MOMENTUM', -0.1485, -0.1455, -0.16, 0.495, 0.036, 'powder', R), ...textX('MOMENTUM', -0.1045, -0.1015, 0.16, 0.495, 0.036, 'powder', R, null, 1),
-      ...logos, ...face, ...posts,
+      ...logos, ...face, ...housings, ...posts,
       box([-0.318, 0.19, 0], [0.012, 0.05, 0.74], 'powder', R),                                                   // red lip along the front bottom
-      box([0, 0.175, 0.384], [0.62, 0.06, 0.004], 'powder', R), box([0, 0.175, -0.384], [0.62, 0.06, 0.004], 'powder', R),   // the red band along the bottom of the sides
     ] };
 }
 
