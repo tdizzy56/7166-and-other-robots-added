@@ -45,14 +45,18 @@ jobs:
               os.makedirs(os.path.dirname(p), exist_ok=True)
               open(p, 'wb').write(z.read(i))
           PY
+      - name: Install Chrome for Testing (branded Chrome ignores --load-extension)
+        if: steps.build.outputs.changed == 'true' || inputs.force
+        run: |
+          npx --yes @puppeteer/browsers install chrome@stable --path /tmp/cft | tee /tmp/cft.txt
+          echo "BROWSER_EXE=$(tail -n 1 /tmp/cft.txt | cut -d' ' -f2-)" >> "$GITHUB_ENV"
       - name: Smoke test against the live game
         id: smoke
         if: steps.build.outputs.changed == 'true' || inputs.force
         continue-on-error: true
-        env:
-          BROWSER_EXE: /usr/bin/google-chrome
         run: |
           set -o pipefail
+          echo "browser: $BROWSER_EXE"
           node tools/smoke.js --headless --no-net 2>&1 | tee /tmp/smoke.txt
       - name: Open an issue for this game build
         if: steps.build.outputs.changed == 'true'
