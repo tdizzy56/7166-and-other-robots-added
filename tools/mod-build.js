@@ -93,8 +93,8 @@ function nixRange(t) {
   t = t.replace(a1, () => 'this.hub=i.R[e],this.nixCap=t.number===10989}').replace(a2, () => 'setShotConditions(t,e){if(this.nixCap){let c=u(' + R.maxM + ')*(1+i.b/100);t>c&&(t=c)}this.flywheel.desiredRpm=t,');
   fs.writeFileSync(path.join(OUT, bc), t); console.log('patched: shot power cap at ' + R.maxM + ' m (' + bc + ')'); }
 // the player-input chunk: per-team 'shooting limits' (speed and turn percent while the shoot key is held). Team 10989 defaults to the code's kShootDriveScale.
-{ const SL = /function b\(e\)\{return (\w)\(\)\[String\(e\)\]\?\?h\}/, ibs = FILES.filter(f => SL.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (ibs.length !== 1) throw new Error('shooting limit chunk: expected 1, found ' + ibs.length); const ib = ibs[0];  const GN = SL.exec(fs.readFileSync(path.join(SRCDIR, ib), 'utf8'))[1]; let t = fs.readFileSync(path.join(SRCDIR, ib), 'utf8'); const find = 'function b(e){return ' + GN + '()[String(e)]??h}', n = t.split(find).length - 1; if (n !== 1) throw new Error('shoot-limit patch: expected 1 match, found ' + n);
-  t = t.replace(find, () => 'function b(e){return ' + GN + '()[String(e)]??(e===10989?{speed:' + spec.shootLimit.speed + ',turn:' + spec.shootLimit.turn + '}:h)}'); t = nixRange(t); fs.writeFileSync(path.join(OUT, ib), t); console.log('patched: shooting limit for 10989 (' + ib + ')'); }
+{ const SL = /function (\w+)\(e\)\{return (\w+)\(\)\[String\(e\)\]\?\?(\w+)\}/, ibs = FILES.filter(f => SL.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (ibs.length !== 1) throw new Error('shooting limit chunk: expected 1, found ' + ibs.length); const ib = ibs[0];  const SM = SL.exec(fs.readFileSync(path.join(SRCDIR, ib), 'utf8')), FN = SM[1], GN = SM[2], DN = SM[3]; let t = fs.readFileSync(path.join(SRCDIR, ib), 'utf8'); const find = SM[0], n = t.split(find).length - 1; if (n !== 1) throw new Error('shoot-limit patch: expected 1 match, found ' + n);
+  t = t.replace(find, () => 'function ' + FN + '(e){return ' + GN + '()[String(e)]??(e===10989?{speed:' + spec.shootLimit.speed + ',turn:' + spec.shootLimit.turn + '}:' + DN + ')}'); t = nixRange(t); fs.writeFileSync(path.join(OUT, ib), t); console.log('patched: shooting limit for 10989 (' + ib + ')'); }
 console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 
 // ---- vanity bumpers: add 10989 (Phoenix), 484 (Bruiser) and 293 (SPIKE) to the vanity bumper table ----
@@ -153,7 +153,14 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 {
   const gf = chunkWith('cinematic:!1,dark:', 'match scene');
   let t = fs.readFileSync(path.join(SRCDIR, gf), 'utf8');
-  const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) { console.log('patched: ' + what + ' skipped (found ' + n + ')'); return; } t = t.replace(find, () => to); console.log('patched:', what); };
+  const rep = (find, to, what) => {
+    const n = t.split(find).length - 1;
+    if (n === 1) { t = t.replace(find, () => to); console.log('patched:', what); return; }
+    // the game renamed minified names: match the anchor's shape and carry the new names into the replacement
+    const sh = n === 0 ? require('./shape-rep').replaceShape(t, find, to) : null;
+    if (sh) { t = sh; console.log('patched:', what, '(by shape)'); return; }
+    console.log('patched: ' + what + ' skipped (found ' + n + ')');
+  };
   const G = '(globalThis.__nixGfx||{})';
   const SKY_FRAG = ['uniform vec3 top;uniform vec3 horizon;uniform vec3 sunColor;uniform vec3 sunDir;uniform float glow;varying vec3 vDir;',
     'void main(){',
@@ -176,8 +183,8 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   // 4. tone mapping and exposure
   rep('t.toneMapping=y.x8,t.toneMappingExposure=1', `let g=${G};t.toneMapping=g.on&&g.toneMapping!=null?g.toneMapping:y.x8,t.toneMappingExposure=g.on&&g.exposure!=null?g.exposure:1;globalThis.__nixGfxPostApply&&globalThis.__nixGfxPostApply(y,t)`, 'tone mapping, exposure and post-processing');
   // 5. the stripped sky material (an empty ShaderMaterial) becomes a gradient + sun disc; its uniforms update every frame
-  rep('let o=(0,u.useMemo)(()=>new y.Zg,[])',
-    `let o=(0,u.useMemo)(()=>{globalThis.__nixGfxScene=1;let g=${G};return new y.Zg({side:y.tw,depthWrite:!1,fog:!1,uniforms:{top:{value:new y.Es(g.skyTop||"#2f5d99")},horizon:{value:new y.Es(g.skyHorizon||"#ffc48a")},sunColor:{value:new y.Es(g.sunColor||"#ffb066")},sunDir:{value:new y.cE(1,.07,0)},glow:{value:g.skyGlow==null?.8:g.skyGlow}},vertexShader:"varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:${JSON.stringify(SKY_FRAG)}})},[])`,
+  rep('let o=(0,u.useMemo)(()=>new y.Zg,[]);return(0,u.useEffect)(()=>()=>{a.dispose(),o.dispose()',
+    `let o=(0,u.useMemo)(()=>{globalThis.__nixGfxScene=1;let g=${G};return new y.Zg({side:y.tw,depthWrite:!1,fog:!1,uniforms:{top:{value:new y.Es(g.skyTop||"#2f5d99")},horizon:{value:new y.Es(g.skyHorizon||"#ffc48a")},sunColor:{value:new y.Es(g.sunColor||"#ffb066")},sunDir:{value:new y.cE(1,.07,0)},glow:{value:g.skyGlow==null?.8:g.skyGlow}},vertexShader:"varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:${JSON.stringify(SKY_FRAG)}})},[]);return(0,u.useEffect)(()=>()=>{a.dispose(),o.dispose()`,
     'sky shader');
   rep('(0,s.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime)})',
     `(0,s.f)(t=>{e&&(n0.sunDir.value.copy(n),n0.time.value=t.clock.elapsedTime);let g=${G};if(o&&o.uniforms&&g.on){o.uniforms.sunDir.value.copy(n);o.uniforms.top.value.set(g.skyTop||"#2f5d99");o.uniforms.horizon.value.set(g.skyHorizon||"#ffc48a");o.uniforms.sunColor.value.set(g.sunColor||"#ffb066");o.uniforms.glow.value=g.skyGlow==null?.8:g.skyGlow}})`,

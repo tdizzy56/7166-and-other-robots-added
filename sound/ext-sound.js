@@ -2,10 +2,10 @@
 // Positional audio: drive whine, flywheel, intake rollers, gearboxes, belts,
 // shot pops, bumper hits, ball bounce, plus match cues (start, teleop, endgame,
 // hub power-up, tower climb, win/lose) and the Kraken screech Easter egg.
-// Sounds are served from the extension's sounds/ directory (web_accessible_resources).
-// Credits: CC0 from freesound.org (see tools/sounds/CREDITS.md). Team recordings from
+// Sounds are served from the extension sounds/ directory (web_accessible_resources).
+// Credits: CC0 from freesound.org (see sound/sounds/CREDITS.md). Team recordings from
 // TylerHandel/rebuilt-sim-2026 used with awareness of origin. Event cues without a
-// recording are synthesized by tools/gen-sounds.js.
+// recording are synthesized by sound/gen-sounds.js.
 //
 // Data source (the real game store, exposed as window.__nixGame by tools/mod-build.js):
 //   game.view.robots[i] = { id, team, alliance, pos:[x,y,z], vel:[x,y,z], quat:[x,y,z,w],

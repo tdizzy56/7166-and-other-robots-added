@@ -1,11 +1,11 @@
 'use strict';
 /*
  * Sound demo: run a match with the patched game (served by asset-cache, which
- * exposes window.__nixGame) and the sound engine (tools/ext-sound.js) injected
+ * exposes window.__nixGame) and the sound engine (sound/ext-sound.js) injected
  * into the page, then drive a short scripted demo and check the engine came up,
  * loaded its buffers and ticked without errors.
  *
- *   node tools/test-sound.js
+ *   node sound/test-sound.js
  *
  * The unpacked extension can't be loaded via --load-extension on modern Chrome
  * (removed), so this injects ext-sound.js directly and hands it the sound bytes

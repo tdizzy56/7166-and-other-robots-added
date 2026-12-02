@@ -1,8 +1,14 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.5',
+    version: '0.8.6',
     entries: [
+      { v: '0.8.6', t: 'Scouting, bots on the map, sturdier patching', items: [
+        'Multiplayer menu: new SCOUTING button opens First Pick (firstpicks.github.io) inside the game',
+        'Bots on the singleplayer starting-spot map are drawn as robot footprints with a heading arrow, like your own robot',
+        'Patches survive more game updates: renamed minified names are matched by shape, and the worker files are tracked',
+        'Robot sounds are parked outside the build'
+      ] },
       { v: '0.8.5', t: 'Bot start positions, rotation and difficulty', items: [
         'Drag each bot on the starting-spot map to place it anywhere on the field',
         'Drag a bot\'s dot to set its facing; double-click a bot to reset it',

@@ -31,4 +31,4 @@ mods/spec-1323.json
 mods/frsim-ai-src/
 mods/bots/
 # downloaded reference audio (copyrighted; not redistributed)
-tools/sound-ref/
+sound/sound-ref/

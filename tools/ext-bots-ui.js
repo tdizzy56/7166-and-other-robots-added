@@ -28,12 +28,11 @@
     '#nix-bots-map{position:fixed;inset:0;z-index:2147482400;pointer-events:none;display:none;font:500 11px/1.2 ui-monospace,Consolas,monospace}' +
     '#nix-bots-map.show{display:block}' +
     '.nbm{position:absolute;width:0;height:0;pointer-events:none}' +
-    '.nbm .tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;padding:3px 6px;border:2px solid var(--c);border-radius:4px;background:rgba(10,10,12,.9);color:#fff;font:800 10px/1 ui-monospace,Consolas,monospace;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.6);touch-action:none}' +
-    '.nbm.auto .tag{border-style:dashed;opacity:.78}' +
-    '.nbm .arm{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}' +
-    '.nbm .ln{position:absolute;left:0;top:-1px;width:30px;height:2px;background:var(--c);opacity:.9}' +
-    '.nbm .handle{position:absolute;left:27px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #0c0c0d;pointer-events:auto;cursor:grab;touch-action:none}' +
-    '.nbm:hover .tag,.nbm.drag .tag{border-color:#fff}' +
+    '.nbm .box{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(10,10,12,.55));box-sizing:border-box;transform-origin:50% 50%;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 5px rgba(0,0,0,.55)}' +
+    '.nbm.auto .box{border-style:dashed;opacity:.85}' +
+    '.nbm .front{position:absolute;left:100%;top:50%;margin:-8px 0 0 3px;width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent var(--c);pointer-events:auto;cursor:crosshair;touch-action:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}' +
+    '.nbm .tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;color:#fff;font:800 11px/1 ui-monospace,Consolas,monospace;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 2px #000}' +
+    '.nbm:hover .box,.nbm.drag .box{border-color:#fff}' +
     '.nbm .tip{display:none;position:absolute;left:0;top:16px;transform:translateX(-50%);padding:3px 6px;background:#0c0c0d;border:1px solid #28282c;color:#8a8a90;white-space:nowrap;border-radius:3px}' +
     '.nbm:hover .tip,.nbm.drag .tip{display:block}';
   // guard.js can run at document start, before <head> exists, so the stylesheet is added on the first tick instead
@@ -90,7 +89,7 @@
     });
     card.appendChild(cols);
     var foot = el('div', 'nb-foot');
-    foot.appendChild(el('div', null, 'Drag a bot on the field to move it; drag its dot to turn it. Double-click a bot to reset it. Changes apply to the next match you start.'));
+    foot.appendChild(el('div', null, 'Drag a bot on the field to move it; drag its arrow to turn it. Double-click a bot to reset it. Changes apply to the next match you start.'));
     var note = el('div', 'nb-note'); note.appendChild(el('span', null, 'Difficulty is per bot. Only Max matches teach the bots.'));
     var ra = el('button', 'nb-reset', 'Reset positions'); ra.disabled = !Object.keys(c.pos || {}).length;
     ra.onclick = function () { var k = B.cfg(); k.pos = {}; B.save(); refresh(); }; note.appendChild(ra);
@@ -126,12 +125,12 @@
   };
 
   var makeMarker = function (team) {
-    var root = el('div', 'nbm'), tag = el('div', 'tag', String(team)), arm = el('div', 'arm'), ln = el('div', 'ln'), handle = el('div', 'handle'), tip = el('div', 'tip', '');
-    arm.appendChild(ln); arm.appendChild(handle); root.appendChild(tag); root.appendChild(arm); root.appendChild(tip);
-    var mk = { el: root, tag: tag, arm: arm, tip: tip, p: null };
-    tag.addEventListener('pointerdown', function (e) { startDrag(e, team, 'move', mk); });
-    handle.addEventListener('pointerdown', function (e) { startDrag(e, team, 'rotate', mk); });
-    tag.addEventListener('dblclick', function (e) {
+    var root = el('div', 'nbm'), box = el('div', 'box'), front = el('div', 'front'), tag = el('div', 'tag', String(team)), tip = el('div', 'tip', '');
+    box.appendChild(front); root.appendChild(box); root.appendChild(tag); root.appendChild(tip);
+    var mk = { el: root, tag: tag, box: box, tip: tip, p: null };
+    box.addEventListener('pointerdown', function (e) { if (e.target === front) return; startDrag(e, team, 'move', mk); });
+    front.addEventListener('pointerdown', function (e) { startDrag(e, team, 'rotate', mk); });
+    box.addEventListener('dblclick', function (e) {
       e.preventDefault(); e.stopPropagation();
       var k = B.cfg(); if (k.pos) delete k.pos[team]; B.save(); refresh();
     });
@@ -145,7 +144,8 @@
     mk.el.style.setProperty('--c', COLOR[alliance] || '#facc15');
     mk.el.classList.toggle('auto', !custom);
     mk.tag.textContent = String(team);
-    mk.arm.style.transform = 'rotate(' + (-p.headingDeg) + 'deg)';
+    mk.el.style.setProperty('--s', Math.max(18, 0.88 / B.F * info.field.w) + 'px');   // the robot's footprint at the map's scale, like the game's own marker
+    mk.box.style.transform = 'rotate(' + (-p.headingDeg) + 'deg)';
     mk.tip.textContent = 'x ' + p.fx.toFixed(2) + '  y ' + p.fy.toFixed(2) + '  ' + Math.round(p.headingDeg) + '°';
   };
 
