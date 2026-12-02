@@ -396,6 +396,7 @@ looks[2586] = { ...mi(2586, 'Copper Bots', '2026 robot', 'Calumet, MI', 2910, '#
   const posts = [[-0.31, 0.38], [-0.31, -0.38], [0.315, 0.38], [0.315, -0.38]].map(([x, z]) => box([x, 0.34, z], [0.022, 0.38, 0.022], 'powder', R));
   looks[2337] = { ...mi(2337, 'EngiNERDs', 'Momentum', 'Grand Blanc, MI', 971, '#c8102e'),
     fireRate: 9,                                                                                               // 9 balls a second between the two shooters (971's 12)
+    hopper: { capacity: 56 },                                                                                  // 60 balls in all: 56 in the hopper and 4 waiting in the shooters' feed (971: 55 + 4)
     turretRange: [-3.2289, 3.2289],                                                                                // a full turn and a bit (like 2056's), both turrets
     net: { color: R },                                                                                             // the red net (the game's own, flat until the hopper is full)
     // a trench bot: the two shooters sit down in the top of the robot, their hoods' top (0.611 m on 971) just under the net (0.543 m), so
