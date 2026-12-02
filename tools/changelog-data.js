@@ -1,8 +1,16 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.6',
+    version: '0.8.7',
     entries: [
+      { v: '0.8.7', t: 'Native scouting, clearer status, site', items: [
+        'Scouting panel rebuilt in the game own style: finds your FRSim username automatically, shows best robots, partners and matchups',
+        'Graphics overhaul controls now live in Settings > Display',
+        'Status pill shows which feature failed (graphics or bots) instead of one generic error; a game update takes priority over a mod error',
+        'Fixed a React hydration warning caused by the status mark',
+        'New website: frsmods.team10989.org',
+        'Built-in smoke test (node tools/smoke.js) for checking every feature after a game update'
+      ] },
       { v: '0.8.6', t: 'Scouting, bots on the map, sturdier patching', items: [
         'Multiplayer menu: new SCOUTING button opens First Pick (firstpicks.github.io) inside the game',
         'Bots on the singleplayer starting-spot map are drawn as robot footprints with a heading arrow, like your own robot',

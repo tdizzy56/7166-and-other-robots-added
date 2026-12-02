@@ -76,7 +76,9 @@ for (const f of fs.readdirSync(PATCHED)) {
   const got = fa.map(src => { const res = AP.applyAll(src, made, done); if (!res) return src; res.found.forEach(k => { done[k] = 1; }); return res.out; });
   if (Object.keys(done).length !== made.length) throw new Error(f + ': ' + (made.length - Object.keys(done).length) + ' edit(s) are not inside a single module');
   if (got.length !== fb.length || got.some((x, k) => x !== fb[k])) throw new Error(f + ': patching module by module does not give the patched file');
-  sets.push({ label: f, edits: made, engine: a.includes('robots:[{id:0,team:e,alliance:t.alliance') || undefined });
+  // which features this chunk carries: the status pill uses it to say what is affected when a chunk stops matching
+  const feat = [['graphics', /__nixGfx/], ['bots', /nixBots|nixBotIn/], ['robots', /10989/]].filter(([, re]) => re.test(b) && !re.test(a)).map(x => x[0]);
+  sets.push({ label: f, feat, edits: made, engine: a.includes('robots:[{id:0,team:e,alliance:t.alliance') || undefined });
   console.log(f.padEnd(24), edits.length + ' edits, verified module by module (exact and by shape)');
 }
 // the wasm engine factory ships in a few builds (simd / nosimd); the worker loads only one, so the others are optional

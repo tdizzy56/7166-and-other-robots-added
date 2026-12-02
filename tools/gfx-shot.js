@@ -52,7 +52,7 @@ async function frameTimes(ev, ms) {
 
 (async () => {
   const s = await launch({ extension: EXT, cache: false, size: size[0] + ',' + size[1], flags: ['--use-angle=default'] });
-  const config = JSON.stringify(JSON.stringify(PRESETS[preset]));
+  const config = JSON.stringify(JSON.stringify(Object.assign({}, PRESETS[preset], process.env.GFX_OVERRIDE ? JSON.parse(process.env.GFX_OVERRIDE) : {})));
   // localStorage is available at document_start on the site's origin; the guard reads it before the game loads
   await s.send('Page.addScriptToEvaluateOnNewDocument', { source: `try{localStorage.setItem('nixGfx', ${config})}catch(e){}` });
   await s.send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: scale, mobile: false }).catch(() => { });
@@ -100,6 +100,7 @@ async function frameTimes(ev, ms) {
     const after = JSON.parse(await s.ev(`(function(){var S=window.__nixMods||{};return JSON.stringify({chunks:S.chunks||{},errors:(S.errors||[]).slice(0,3)})})()`));
     console.log('sets after the match:', JSON.stringify(after.chunks));
     const sceneMarker = await s.ev(`!!window.__nixGfxScene`).catch(() => false);
+    console.log("DBG " + await s.ev("JSON.stringify(window.__nixPostDbg||null)").catch(() => "?"));
     const scenePatched = sceneMarker || Object.keys(after.chunks).some(k => /^1tczjl_b52ugt/.test(k) && /^patched/.test(after.chunks[k]));
     if (PRESETS[preset].on && !scenePatched) throw new Error('the match scene edits were not applied: ' + JSON.stringify(after));
     const report = { preset, config: PRESETS[preset], when: new Date().toISOString(), viewport: { width: size[0], height: size[1], scale }, gpu: info, status: Object.assign({}, statusObj, { after }), setupFrames, matchFrames };

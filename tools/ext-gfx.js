@@ -39,6 +39,8 @@
     groundColor: '#97897a',
     groundRough: 0.5,
     // post-processing (phase 3): bloom, then a colour grade, in linear HDR before the game's tone mapping
+    ao: 0,                 // ambient occlusion strength; 0 = off
+    aoRadius: 0.6,         // metres
     bloom: 0,              // strength; 0 = off
     bloomThreshold: 1.0,   // linear brightness where glow starts (the sun disc and glints are above 1)
     bloomRadius: 0.7,      // how far it spreads (weight of the lower-resolution levels)
@@ -134,9 +136,25 @@
       '+2.0*texture2D(texLow,vUv+vec2(-d.x,0.0)).rgb+4.0*texture2D(texLow,vUv).rgb+2.0*texture2D(texLow,vUv+vec2(d.x,0.0)).rgb' +
       '+texture2D(texLow,vUv+vec2(-d.x,d.y)).rgb+2.0*texture2D(texLow,vUv+vec2(0.0,d.y)).rgb+texture2D(texLow,vUv+vec2(d.x,d.y)).rgb;' +
       'gl_FragColor=vec4(texture2D(texHi,vUv).rgb+s/16.0*radius,1.0);}',
-    comp: 'uniform sampler2D tDiffuse;uniform sampler2D tBloom;uniform float bloom;uniform float warmth;uniform float sat;uniform float contrast;uniform float vig;uniform float aspect;' +
+    // ambient occlusion: view-space positions rebuilt from the scene depth, 14 spiral samples (rotated per pixel), then a depth-aware blur
+    ao: 'uniform sampler2D tDepth;uniform vec2 res;uniform float near;uniform float far;uniform float p00;uniform float p11;uniform float radius;varying vec2 vUv;' +
+      'float lin(float d){float z=d*2.0-1.0;return 2.0*near*far/(far+near-z*(far-near));}' +
+      'vec3 posAt(vec2 uv){float vz=lin(texture2D(tDepth,uv).x);vec2 nd=uv*2.0-1.0;return vec3(nd.x*vz/p00,nd.y*vz/p11,-vz);}' +
+      'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}' +
+      'void main(){float d0=texture2D(tDepth,vUv).x;if(d0>=0.99999){gl_FragColor=vec4(1.0);return;}' +
+      'vec3 P=posAt(vUv);vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.0)n=-n;' +
+      'float rpx=clamp(radius*p11*0.5*res.y/(-P.z),3.0,90.0);float ang=ign(gl_FragCoord.xy)*6.2831853;float occ=0.0;' +
+      'for(int i=0;i<14;i++){float t=(float(i)+0.5)/14.0;float rr=mix(0.1,1.0,t)*rpx;float a=ang+float(i)*2.399963;vec2 o=vec2(cos(a),sin(a))*rr/res;' +
+      'vec3 v=posAt(vUv+o)-P;float vv=dot(v,v);occ+=max(0.0,dot(v,n)-0.02)/(vv+0.01)*(1.0-clamp(vv/(radius*radius),0.0,1.0));}' +
+      'float ao=clamp(1.0-occ*radius/14.0*1.6,0.0,1.0);gl_FragColor=vec4(vec3(ao),1.0);}',
+    blur: 'uniform sampler2D tAO;uniform sampler2D tDepth;uniform vec2 dir;uniform float near;uniform float far;varying vec2 vUv;' +
+      'float lin(float d){float z=d*2.0-1.0;return 2.0*near*far/(far+near-z*(far-near));}' +
+      'void main(){float c=texture2D(tAO,vUv).r;float dc=lin(texture2D(tDepth,vUv).x);float sum=c,w=1.0;' +
+      'for(int i=1;i<=5;i++){float g=1.0-float(i)/6.0;for(int s=0;s<2;s++){vec2 uv=vUv+dir*float(i)*(s==0?1.0:-1.0);float dd=lin(texture2D(tDepth,uv).x);' +
+      'float wt=g*exp(-abs(dd-dc)/(0.04*dc+0.03));sum+=texture2D(tAO,uv).r*wt;w+=wt;}}gl_FragColor=vec4(vec3(sum/w),1.0);}',
+    comp: 'uniform sampler2D tDiffuse;uniform sampler2D tBloom;uniform sampler2D tAO;uniform float aoOn;uniform float bloom;uniform float warmth;uniform float sat;uniform float contrast;uniform float vig;uniform float aspect;' +
       'uniform vec3 shadowTint;uniform vec3 highTint;uniform float toneAmt;varying vec2 vUv;' +
-      'void main(){vec3 c=texture2D(tDiffuse,vUv).rgb+texture2D(tBloom,vUv).rgb*bloom;' +
+      'void main(){vec3 c=texture2D(tDiffuse,vUv).rgb*mix(1.0,texture2D(tAO,vUv).r,aoOn)+texture2D(tBloom,vUv).rgb*bloom;' +
       'c*=vec3(1.0+warmth*0.18,1.0,1.0-warmth*0.18);' +
       'float l=dot(c,vec3(0.2126,0.7152,0.0722));' +
       'float sh=1.0-smoothstep(0.0,0.6,l);float hi=smoothstep(0.6,2.5,l);' +
@@ -147,7 +165,7 @@
       'gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
   };
   var LEVELS = 5;
-  function gradeActive(g) { return Math.abs((g.saturation == null ? 1 : g.saturation) - 1) > 0.005 || Math.abs((g.contrast == null ? 1 : g.contrast) - 1) > 0.005 || Math.abs(g.warmth || 0) > 0.005 || (g.vignette || 0) > 0.005 || ((g.toneAmount || 0) > 0.005); }
+  function gradeActive(g) { return (g.ao || 0) > 0.005 || Math.abs((g.saturation == null ? 1 : g.saturation) - 1) > 0.005 || Math.abs((g.contrast == null ? 1 : g.contrast) - 1) > 0.005 || Math.abs(g.warmth || 0) > 0.005 || (g.vignette || 0) > 0.005 || ((g.toneAmount || 0) > 0.005); }
   // The game creates its renderer with 8-bit output, so renderer.setEffects() (which needs a half-float output) does nothing here. Instead the patched
   // game hands us its renderer and we wrap render(): while post-processing is on, the match scene is drawn into our own half-float target (4x MSAA),
   // the bloom chain and grade run on it, and the last draw goes to the screen with the renderer's own tone mapping and colour space (as three's OutputPass does).
@@ -161,17 +179,24 @@
     var T = function () { return { value: null }; }, V2 = function () { return { value: new y.cE(0, 0, 0) }; };   // a Vector3 stands in for vec2 (only x and y are read)
     var m = {
       pre: mk(PF.pre, { tex: T(), d: V2(), threshold: { value: 1 }, knee: { value: 0.5 } }),
+      ao: mk(PF.ao, { tDepth: T(), res: V2(), near: { value: 0.1 }, far: { value: 100 }, p00: { value: 1 }, p11: { value: 1 }, radius: { value: 0.6 } }),
+      blur: mk(PF.blur, { tAO: T(), tDepth: T(), dir: V2(), near: { value: 0.1 }, far: { value: 100 } }),
       down: mk(PF.down, { tex: T(), d: V2() }),
       up: mk(PF.up, { texHi: T(), texLow: T(), d: V2(), radius: { value: 0.7 } }),
-      comp: mk(PF.comp, { tDiffuse: T(), tBloom: T(), bloom: { value: 0 }, warmth: { value: 0 }, sat: { value: 1 }, contrast: { value: 1 }, vig: { value: 0 }, aspect: { value: 1 }, shadowTint: { value: C() }, highTint: { value: C() }, toneAmt: { value: 0 } })
+      comp: mk(PF.comp, { tDiffuse: T(), tBloom: T(), tAO: T(), aoOn: { value: 0 }, bloom: { value: 0 }, warmth: { value: 0 }, sat: { value: 1 }, contrast: { value: 1 }, vig: { value: 0 }, aspect: { value: 1 }, shadowTint: { value: C() }, highTint: { value: C() }, toneAmt: { value: 0 } })
     };
     var quad = new y.kE(geo, m.comp); quad.frustumCulled = false;
-    var rts = [], ups = [], scene = null, W = 0, H = 0, cfg = {};
+    var rts = [], ups = [], scene = null, W = 0, H = 0, cfg = {}, aoA = null, aoB = null, cam3 = null;
+    // the scene's depth is needed for ambient occlusion; find three's DepthTexture class by its flag (minified export names change between builds)
+    var DT = null; try { Object.keys(y).some(function (k) { var f = y[k]; if (typeof f !== 'function' || !f.prototype) return false; try { var t = new f(2, 2); if (t && t.isDepthTexture === true) { DT = f; if (t.dispose) t.dispose(); return true; } } catch (e) { } return false; }); } catch (e) { }
     var orig = gl.render.bind(gl), inside = false;
     var mkRT = function (w, h, opt) { return new y.qL(w, h, Object.assign({ type: y.HN, depthBuffer: false, stencilBuffer: false }, opt || {})); };
     function size(w, h) {
       W = w; H = h;
-      if (!scene) scene = mkRT(w, h, { depthBuffer: true, samples: 4 }); else scene.setSize(w, h);
+      if (scene) { scene.dispose(); if (scene.depthTexture) scene.depthTexture.dispose(); scene = null; }
+      scene = mkRT(w, h, { depthBuffer: true, samples: 4 });
+      if (DT) { try { scene.depthTexture = new DT(w, h); } catch (e) { DT = null; } }
+      if (!aoA) { aoA = mkRT(w, h); aoB = mkRT(w, h); } else { aoA.setSize(w, h); aoB.setSize(w, h); }
       for (var i = 0; i < LEVELS; i++) {
         var lw = Math.max(1, w >> (i + 1)), lh = Math.max(1, h >> (i + 1));
         if (!rts[i]) { rts[i] = mkRT(lw, lh); ups[i] = mkRT(lw, lh); } else { rts[i].setSize(lw, lh); ups[i].setSize(lw, lh); }
@@ -179,7 +204,18 @@
     }
     function draw(material, target) { quad.material = material; gl.setRenderTarget(target); orig(quad, cam); }
     function post() {
-      var bl = cfg.bloom > 0.001;
+      var bl = cfg.bloom > 0.001, useAO = false && cfg.ao > 0.005 && !!DT && !!scene.depthTexture && !!cam3 && cam3.isPerspectiveCamera;
+      var dg = G.__nixPostDbg; if (dg) { dg.useAO = useAO; dg.hasDT = !!DT; dg.hasDepth = !!(scene && scene.depthTexture); dg.persp = !!(cam3 && cam3.isPerspectiveCamera); dg.aoCfg = cfg.ao; }
+      if (useAO) {
+        var P = cam3.projectionMatrix.elements, ua = m.ao.uniforms, ub = m.blur.uniforms;
+        ua.tDepth.value = scene.depthTexture; ua.res.value.x = W; ua.res.value.y = H; ua.near.value = cam3.near; ua.far.value = cam3.far; ua.p00.value = P[0]; ua.p11.value = P[5]; ua.radius.value = cfg.aoRadius;
+        draw(m.ao, aoA);
+        ub.tDepth.value = scene.depthTexture; ub.near.value = cam3.near; ub.far.value = cam3.far;
+        ub.tAO.value = aoA.texture; ub.dir.value.x = 1 / W; ub.dir.value.y = 0; draw(m.blur, aoB);
+        ub.tAO.value = aoB.texture; ub.dir.value.x = 0; ub.dir.value.y = 1 / H; draw(m.blur, aoA);
+        m.comp.uniforms.tAO.value = aoA.texture;
+      }
+      m.comp.uniforms.aoOn.value = useAO ? Math.min(1, cfg.ao) : 0;
       if (bl) {
         m.pre.uniforms.tex.value = scene.texture; m.pre.uniforms.d.value.x = 0.5 / W; m.pre.uniforms.d.value.y = 0.5 / H;
         m.pre.uniforms.threshold.value = cfg.threshold; m.pre.uniforms.knee.value = Math.max(0.05, cfg.threshold * 0.5);
@@ -200,9 +236,9 @@
     var st = {
       active: false,
       update: function (g) {
-        cfg = { bloom: g.bloom || 0, threshold: g.bloomThreshold == null ? 1 : g.bloomThreshold, radius: g.bloomRadius == null ? 0.7 : g.bloomRadius, warmth: g.warmth || 0, sat: g.saturation == null ? 1 : g.saturation, contrast: g.contrast == null ? 1 : g.contrast, vig: g.vignette || 0, shadowTint: g.shadowTint || '#ffffff', highTint: g.highlightTint || '#ffffff', toneAmt: g.toneAmount || 0 };
+        cfg = { ao: g.ao || 0, aoRadius: g.aoRadius == null ? 0.6 : g.aoRadius, bloom: g.bloom || 0, threshold: g.bloomThreshold == null ? 1 : g.bloomThreshold, radius: g.bloomRadius == null ? 0.7 : g.bloomRadius, warmth: g.warmth || 0, sat: g.saturation == null ? 1 : g.saturation, contrast: g.contrast == null ? 1 : g.contrast, vig: g.vignette || 0, shadowTint: g.shadowTint || '#ffffff', highTint: g.highlightTint || '#ffffff', toneAmt: g.toneAmount || 0 };
       },
-      dispose: function () { try { geo.dispose(); for (var k in m) m[k].dispose(); [scene].concat(rts, ups).forEach(function (r) { r && r.dispose(); }); } catch (e) { } }
+      dispose: function () { try { geo.dispose(); for (var k in m) m[k].dispose(); [scene, aoA, aoB].concat(rts, ups).forEach(function (r) { r && r.dispose(); }); } catch (e) { } }
     };
     gl.render = function (sc, camera) {
       // only the main scene on the screen: nested renders (environment maps, shadow passes use their own path) already have a render target set
@@ -211,7 +247,7 @@
       try {
         var cw = gl.domElement.width, ch = gl.domElement.height;
         if (!scene || W !== cw || H !== ch) size(Math.max(1, cw), Math.max(1, ch));
-        gl.setRenderTarget(scene); orig(sc, camera);
+        cam3 = camera; gl.setRenderTarget(scene); orig(sc, camera);
         post();
       } catch (e) {
         st.active = false; try { console.warn('[nix] post-processing failed, running without it:', e); } catch (x) { }
