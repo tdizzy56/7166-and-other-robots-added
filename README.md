@@ -12,6 +12,8 @@
   </p>
 </div>
 
+> **[FRS Mods website](https://frsmods.team10989.org)** — screenshots, install steps and the full changelog in one page.
+
 A browser extension for [FRC REBUILT](https://rebuilt.frsim.com/) that adds three CAD-accurate robots, single-player AI bots, and a cinematic graphics mode. It is a fan project, built for practice and fun.
 
 > **Not affiliated with FIRST or FRS.** Do not submit scores with a modded robot or with bots on — the extension's result guard is there to make sure you can't.
