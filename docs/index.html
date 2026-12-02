@@ -21,7 +21,7 @@ nav{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .mark img{width:30px;display:block;animation:pop .7s cubic-bezier(.2,.8,.2,1) both}.mark{width:56px;background:#fff;color:#0c0c0d;display:grid;place-items:center;font:800 14px/1 var(--sans);letter-spacing:.04em}
 nav .t{padding:14px 16px;font:800 18px/1 var(--sans);letter-spacing:.02em;text-transform:uppercase;align-self:center}
 nav .v{margin-left:auto;align-self:center;font:500 12px var(--mono);color:var(--mute)}
-h1{font:800 clamp(40px,8vw,84px)/.95 var(--sans);text-transform:uppercase;letter-spacing:-.01em;margin:56px 0 16px}
+h1{font:800 clamp(40px,8vw,84px)/.95 var(--sans);text-transform:uppercase;letter-spacing:-.01em;margin:clamp(96px,16vh,168px) 0 20px}
 h1 em{font-style:normal;color:var(--y)}
 .lead{color:var(--mute);max-width:560px;font-size:17px}
 .row{display:flex;flex-wrap:wrap;gap:0;margin:28px 0 40px}
@@ -83,12 +83,14 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 .ring{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid var(--y);pointer-events:none;z-index:50;opacity:0;transition:opacity .2s,width .15s,height .15s,margin .15s,background .15s;mix-blend-mode:difference}
 .ring.on{opacity:.9}.ring.big{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(250,204,21,.18)}
 @media(hover:none){.ring{display:none}}
+.warn{display:flex;gap:12px;align-items:flex-start;max-width:640px;margin:-16px 0 36px;padding:10px 14px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fca5a5;font-size:13.5px;line-height:1.45;opacity:0;animation:rise2 .7s .3s cubic-bezier(.2,.8,.2,1) forwards}.warn b{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#f87171;white-space:nowrap;padding-top:2px}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
 <h1>Mod the <em>sim.</em></h1>
 <p class="lead">A browser extension for the FRC REBUILT simulator: custom robots, AI bots, in-game scouting and an optional graphics overhaul.</p>
 <div class="row"><a class="btn y" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
+<div class="warn"><b>No cheating</b><span>This mod does not allow cheating. It has many failsafes and safeguards that block modded robots and bots from posting scores.</span></div>
 <img class="shot hero" src="img/home.png" alt="The sim with mods loaded">
 <div class="eyebrow rv">What it adds</div>
 <div class="grid rv">
