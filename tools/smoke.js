@@ -46,8 +46,8 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     const bad = lines.filter(l => /^ERROR/.test(l)); if (bad.length) console.log('     ' + bad.join('\n     '));
 
     // 2. robots in the picker
-    await click('SINGLEPLAYER'); await sleep(3500); await click('CHANGE'); await sleep(3500);
-    const pick = await ev('document.body.innerText');
+    await click('SINGLEPLAYER'); await sleep(3500); let pick = '';   // a slow software-rendered browser (CI) can need a few tries
+    for (let i = 0; i < 6 && !(/10989/.test(pick) && /484/.test(pick)); i++) { await click('CHANGE'); await sleep(3000); pick = await ev('document.body.innerText'); }
     check('picker lists 10989 and 484', /10989/.test(pick) && /\b484\b/.test(pick));
     await click('BACK'); await sleep(1500);
 
