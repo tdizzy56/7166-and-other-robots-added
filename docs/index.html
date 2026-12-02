@@ -85,6 +85,7 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 @media(hover:none){.ring{display:none}}
 .warn{display:flex;gap:12px;align-items:flex-start;max-width:640px;margin:-16px 0 36px;padding:10px 14px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fca5a5;font-size:13.5px;line-height:1.45;opacity:0;animation:rise2 .7s .3s cubic-bezier(.2,.8,.2,1) forwards}.warn b{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#f87171;white-space:nowrap;padding-top:2px}
 .dl{margin-left:auto;align-self:center;font:500 12px var(--mono);color:var(--mute);display:none}.dl b{color:var(--y)}nav .v{margin-left:16px}nav .dl.on{display:block}@media(max-width:560px){nav .dl{display:none!important}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-right:0;margin:0 0 32px}.stat{padding:16px 18px;border-right:1px solid var(--line);background:rgba(21,21,23,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.stat b{display:block;font:800 clamp(28px,5vw,40px)/1 var(--sans);letter-spacing:-.01em}.stat span{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}.stat.hl b{color:var(--y)}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
@@ -92,6 +93,7 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 <p class="lead">A browser extension for the FRC REBUILT simulator: custom robots, AI bots, in-game scouting and an optional graphics overhaul.</p>
 <div class="row"><a class="btn y" id="dlbtn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
 <div class="warn"><b>No cheating</b><span>This mod does not allow cheating. It has many failsafes and safeguards that block modded robots and bots from posting scores.</span></div>
+<div class="stats rv"><div class="stat hl"><b id="dlbig">—</b><span>Downloads</span></div><div class="stat"><b id="verbig">—</b><span>Latest version</span></div><div class="stat"><b>3</b><span>Custom robots</span></div><div class="stat"><b>5</b><span>AI bots per match</span></div></div>
 <img class="shot hero" src="img/home.png" alt="The sim with mods loaded">
 <div class="eyebrow rv">What it adds</div>
 <div class="grid rv">
@@ -110,7 +112,7 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 <script>
 (function(){var b=document.getElementById('dlbtn');if(b)b.addEventListener('click',function(){try{window.va('event',{name:'download_click'})}catch(e){}});
 var el=document.getElementById('dl'),n=document.getElementById('dln'),K='frsDl',c=null;try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-function show(v){n.textContent=v.toLocaleString();el.classList.add('on')}
+function show(v){n.textContent=v.toLocaleString();var big=document.getElementById('dlbig');if(big)big.textContent=v.toLocaleString();el.classList.add('on')}
 if(c&&Date.now()-c.t<36e5){show(c.v)}else{fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=100').then(function(r){return r.json()}).then(function(rs){var v=0;rs.forEach(function(r){(r.assets||[]).forEach(function(a){v+=a.download_count||0})});show(v);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),v:v}))}catch(e){}}).catch(function(){if(c)show(c.v)})}})();
 </script>
 <script>
@@ -134,7 +136,7 @@ x.strokeStyle='rgba(250,204,21,'+(near?.5:.24)+')';x.lineWidth=near?1.3:1;x.stro
 requestAnimationFrame(frame)}frame();})();
 </script>
 <script>
-(function(){var C=window.__nixChangelog;if(C){document.getElementById('ver').textContent='v'+C.version+' · FRC REBUILT';var box=document.getElementById('cl'),SHOW=4;
+(function(){var C=window.__nixChangelog;if(C){document.getElementById('ver').textContent='v'+C.version+' · FRC REBUILT';var vb=document.getElementById('verbig');if(vb)vb.textContent='v'+C.version;var box=document.getElementById('cl'),SHOW=4;
 C.entries.forEach(function(e,i){var d=document.createElement('div');d.className='rel';if(i>=SHOW)d.style.display='none';var h=document.createElement('h3'),b=document.createElement('b');b.textContent='v'+e.v;h.appendChild(b);h.appendChild(document.createTextNode(e.t));d.appendChild(h);var u=document.createElement('ul');e.items.forEach(function(t){var l=document.createElement('li');l.textContent=t;u.appendChild(l)});d.appendChild(u);box.appendChild(d)});
 if(C.entries.length>SHOW){var m=document.createElement('button');m.className='more';m.textContent='Show older versions';m.onclick=function(){[].forEach.call(box.querySelectorAll('.rel'),function(r){r.style.display=''});m.remove()};box.appendChild(m)}}
 var io=window.IntersectionObserver?new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12}):null;
