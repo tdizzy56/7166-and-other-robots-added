@@ -82,8 +82,8 @@ function nixRange(t) {
   const R = spec.range || { fromM: 3, maxM: 4, hubX: 4.24 };
   const helper = 'globalThis.__nixShot=function(e,k){if(e&&(e.team===484||e.team===293))globalThis.__nixActive=true;if(!e||e.team!==10989)return 0;globalThis.__nixActive=true;var hx=(e.alliance=="blue"?-1:1)*' + R.hubX + ',d=Math.hypot(e.pos[0]-hx,e.pos[2]);globalThis.__nixDist=d;var u=Math.min(1,Math.max(0,(d-' + R.fromM + ')/(' + R.maxM + '-' + R.fromM + ')));return u};';
   const f1 = 'turn:s,intake:m,score:w,', f2 = '{input:{x:n,y:a,';
-  const IA = /\{input:\{x:n,y:a,turn:s,intake:m,score:(\w),/g, hits = t.match(IA) || []; if (hits.length !== 1) throw new Error('range patch: input anchor found ' + hits.length + ' times');   // the score variable's name changes between builds
-  t = t.replace(IA, (m0, v) => '{input:{x:n,y:a,turn:s,intake:m,score:' + v + '&&!(performance.now()%600/600>1-.6*(globalThis.__nixShot||(' + helper.replace(/;$/, '') + '))(e,"u")),');   // defined inline so the edit stays inside the module
+  const IA = /\{input:\{x:(\w+),y:(\w+),turn:(\w+),intake:(\w+),score:(\w+),/g, hits = t.match(IA) || []; if (hits.length !== 1) throw new Error('range patch: input anchor found ' + hits.length + ' times');   // every variable name here changes between builds, so match by shape
+  t = t.replace(IA, (m0, vx, vy, vt, vi, v) => '{input:{x:' + vx + ',y:' + vy + ',turn:' + vt + ',intake:' + vi + ',score:' + v + '&&!(performance.now()%600/600>1-.6*(globalThis.__nixShot||(' + helper.replace(/;$/, '') + '))(e,"u")),');   // defined inline so the edit stays inside the module
   return t;
 }
 

@@ -59,7 +59,7 @@ function apply(t, edits) {
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'files'), { recursive: true });
-const rules = []; let id = 1, total = 0;
+const rules = []; let id = 1, total = 0; const clash = {};
 const rule = (regex, file, types) => rules.push({ id: id++, priority: 1, action: { type: 'redirect', redirect: { extensionPath: '/files/' + file } }, condition: { regexFilter: regex, resourceTypes: types, requestDomains: ['rebuilt.frsim.com'] } });
 // load a chunk the way the browser does and return its module functions' sources
 const factories = text => { const box = { TURBOPACK: [] }; box.globalThis = box; vm.runInNewContext(text, box); const out = []; for (const c of box.TURBOPACK) for (const x of c) if (typeof x === 'function') out.push(x.toString()); return out; };
@@ -71,6 +71,13 @@ for (const f of fs.readdirSync(PATCHED)) {
   const made = edits.map(e => AP.make(e.f, e.r, a));
   // the fuzzy form must find the same single spot in today's file and give the same replacement
   for (const e of made) { const re = new RegExp(e.rx, 'g'); const hits = [...a.matchAll(re)]; if (hits.length !== 1) { console.warn('  ' + f + ': an edit has no unique fuzzy form; it will only match exactly'); e.rx = ''; continue; } const rep = e.rt.replace(/\u0001(\d+)\u0001/g, (_, k) => hits[0][+k]); if (rep !== e.r) throw new Error(f + ': fuzzy replacement differs from the exact one'); }
+  // name-clash check: code we insert must not declare a short name the game already uses (a rebuild can rename the game's variables onto ours); __nix-prefixed names cannot clash
+  for (const e of made) {
+    let pre = 0; while (pre < e.f.length && pre < e.r.length && e.f[pre] === e.r[pre]) pre++;
+    let suf = 0; while (suf < e.f.length - pre && suf < e.r.length - pre && e.f[e.f.length - 1 - suf] === e.r[e.r.length - 1 - suf]) suf++;
+    for (const n of AP.clashRisk(e.r.slice(pre, e.r.length - suf))) if (new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(a)) (clash[f] = clash[f] || new Set()).add(n);
+  }
+  if (clash[f]) console.warn('  ' + f + ': ' + clash[f].size + ' short name(s) declared by inserted code are also used by the game here (often legal inner scopes; a game rebuild that makes one a real clash is caught at load by the per-feature compile check and that feature is switched off)');
   // run the browser path: patch each module function on its own, and compare with the patched file's functions
   const fa = factories(a), fb = factories(b), done = {};
   const got = fa.map(src => { const res = AP.applyAll(src, made, done); if (!res) return src; res.found.forEach(k => { done[k] = 1; }); return res.out; });

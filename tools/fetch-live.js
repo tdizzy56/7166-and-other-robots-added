@@ -22,5 +22,7 @@ const OUT = path.join(__dirname, '..', 'site-js-live');
   const keep = new Set([...urls].map(u => path.basename(u))); let gone = 0; for (const f of fs.readdirSync(OUT)) if (f.endsWith('.js') && !keep.has(f)) { fs.unlinkSync(path.join(OUT, f)); gone++; }
   console.log(`removed ${gone} stale chunks`);
   console.log(`chunks requested: ${n}, newly downloaded: ${fresh}, total in ${OUT}: ${fs.readdirSync(OUT).filter(x => x.endsWith('.js')).length}`);
+  // remember which game build these files are (the release build labels its rules with it, and the nightly watcher compares against it)
+  try { const v = await (await fetch('https://rebuilt.frsim.com/version')).json(); if (v && v.build) { fs.mkdirSync(path.join(__dirname, '..', 'cache'), { recursive: true }); fs.writeFileSync(path.join(__dirname, '..', 'cache', 'build.json'), JSON.stringify(v)); console.log('game build ' + String(v.build).slice(0, 8)); } } catch (e) { console.warn('could not read /version: ' + e.message); }
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

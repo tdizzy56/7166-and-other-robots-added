@@ -1,8 +1,15 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.7',
+    version: '0.8.8',
     entries: [
+      { v: '0.8.8', t: 'Works with the latest game update, sturdier loader', items: [
+        'Fixed: the 29 Nov game update stopped the mods from loading; patches now match the new build',
+        'Each feature is compile-checked on its own: if one cannot be applied it is switched off and the rest keep working',
+        'A feature that fails is never left half applied, and the status pill names it',
+        'Crash-loop breaker: after three failed loads in ten minutes the mods pause and the game runs unmodified',
+        'New loader test (node tools/test-hook.js)'
+      ] },
       { v: '0.8.7', t: 'Native scouting, clearer status, site', items: [
         'Scouting panel rebuilt in the game own style: finds your FRSim username automatically, shows best robots, partners and matchups',
         'Graphics overhaul controls now live in Settings > Display',

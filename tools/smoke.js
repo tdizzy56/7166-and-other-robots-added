@@ -39,6 +39,7 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     if (VANILLA) { await sleep(15000); await click('SINGLEPLAYER'); await sleep(4000); check('vanilla game: uncaught page errors', true, exc.length + ' errors: ' + exc.slice(0, 2).join(' | ')); await finish(0); return; }
     // 1. patches applied
     await waitFor('!!document.documentElement.getAttribute("data-nix-status")', 30000); await sleep(14000);
+    for (let i = 0; i < 18; i++) { const s0 = await status(); if (!(s0 && (s0.d || []).some(l => /downloading/i.test(l)))) break; await sleep(5000); }   // a fresh profile downloads the 56 MB robot model first: that is not a patch error
     const st = await status();
     const lines = (st && st.d || []);
     check('status pill: no patch errors', st && st.k !== 'bad', st ? st.k + ': ' + st.t : 'no status from the page');
@@ -54,7 +55,8 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     // 3. bots on the starting-spot map
     await ev('localStorage.setItem("nixBots",JSON.stringify({on:true,mine:[254],theirs:[1678,1323],pos:{},diff:{}}))');
     await ev('location.reload()'); await sleep(9000);
-    await click('SINGLEPLAYER'); await sleep(4000);
+    await click('SINGLEPLAYER'); await sleep(2500);
+    await waitFor('document.querySelectorAll("#nix-bots-map .nbm").length===3', 12000);   // wait for the markers instead of guessing how long a slow browser needs
     const markers = await ev('document.querySelectorAll("#nix-bots-map .nbm").length');
     check('bots drawn on the setup map', markers === 3, markers + ' markers');
     await ev('localStorage.removeItem("nixBots")');
@@ -62,7 +64,8 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     // 4. graphics section in Settings > Display
     await ev('location.reload()'); await sleep(9000);
     await click('SETTINGS'); await sleep(2500); await click('DISPLAY'); await sleep(2500);
-    const sec = await waitFor('!!document.getElementById("nix-gfx-section")', 6000);
+    let sec = await waitFor('!!document.getElementById("nix-gfx-section")', 8000);
+    for (let i = 0; i < 3 && !sec; i++) { await click('SETTINGS'); await sleep(2000); await click('DISPLAY'); await sleep(2000); sec = await waitFor('!!document.getElementById("nix-gfx-section")', 8000); }   // a slow browser can miss the first clicks
     check('Graphics overhaul section in Settings > Display', !!sec);
     if (sec) {
       await ev('document.querySelector("#nix-gfx-section button[aria-pressed]").click()'); await sleep(1500);
@@ -73,8 +76,10 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
 
     // 5. scouting panel
     await ev('location.reload()'); await sleep(8000);
-    await click('MULTIPLAYER'); await sleep(3500);
-    check('SCOUTING button on the multiplayer menu', await waitFor('!!document.getElementById("nix-scout-btn")', 5000));
+    await click('MULTIPLAYER'); await sleep(2500);
+    let scout = await waitFor('!!document.getElementById("nix-scout-btn")', 10000);
+    for (let i = 0; i < 2 && !scout; i++) { await click('MULTIPLAYER'); await sleep(2500); scout = await waitFor('!!document.getElementById("nix-scout-btn")', 10000); }
+    check('SCOUTING button on the multiplayer menu', scout);
     if (!NO_NET) {
       await ev('document.getElementById("nix-scout-btn")&&document.getElementById("nix-scout-btn").click()');
       const rows = await waitFor('(function(){var r=document.querySelectorAll("#nix-scout .row");return r.length>5?r.length:0})()', 20000);

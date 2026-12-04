@@ -13,6 +13,14 @@
   var off = false; try { off = typeof localStorage !== 'undefined' && localStorage.getItem('nixModsOff') === '1'; } catch (e) { }
   if (G.__nixRulesOff) off = true;
   if (off) { S.rules = 'off (mod menu)'; G.__nixRulesOff = 1; return; }
+  // crash-loop breaker: when patching has gone wrong on 3 page loads within 10 minutes, mods pause themselves (the game then runs unmodified) until the oldest failure is 10 minutes old
+  var BK = 'nixBreaker', WINDOW = 600000, LIMIT = 3, paused = false;
+  var bkRead = function () { try { var a = JSON.parse(localStorage.getItem(BK) || '[]'); return Array.isArray(a) ? a.filter(function (t) { return Date.now() - t < WINDOW; }) : []; } catch (e) { return []; } };
+  var bkWrite = function (a) { try { if (a.length) localStorage.setItem(BK, JSON.stringify(a)); else localStorage.removeItem(BK); } catch (e) { } };
+  if (typeof document !== 'undefined') {
+    var fails = bkRead();
+    if (fails.length >= LIMIT) { S.rules = 'paused: patching failed ' + fails.length + ' times in 10 minutes, the game runs unmodified for now (reload in ' + Math.ceil((WINDOW - (Date.now() - fails[0])) / 60000) + ' min to retry)'; S.paused = true; G.__nixRulesOff = 1; return; }
+  }
   // the physics worker and the page each patch the chunks they load: the worker reports its parts to the page so the status pill sees all of them
   var bc = null; try { bc = new BroadcastChannel('nix-mods'); } catch (e) { }
   var inWorker = typeof document === 'undefined';
@@ -31,15 +39,35 @@
   var patchFn = function (fn) {
     var R = pick(); if (!R || !AP) return fn;
     var src; try { src = Function.prototype.toString.call(fn); } catch (e) { return fn; }
-    var out = src, any = false;
-    R.sets.forEach(function (s) {
-      if (Object.keys(s.done).length === s.edits.length) return;
-      var res = AP.applyAll(out, s.edits, s.done); if (!res) return;
-      res.found.forEach(function (k) { s.done[k] = 1; }); s.modes = s.modes.concat(res.modes); out = res.out; any = true;
-      if (Object.keys(s.done).length === s.edits.length) { S.chunks[s.label] = 'patched' + (s.modes.indexOf('fuzzy') >= 0 ? ' (by shape)' : ''); report(); }
+    var compile = function (code) { try { return (0, eval)('(' + code + ')\n//# sourceURL=nix-patched-module'); } catch (e) { compile.err = String(e && e.message || e); return null; } };
+    // stage every feature's edits for this module without touching the shared state, so nothing is recorded until the result is known to compile
+    var stage = function (sets) {
+      var out = src, steps = [];
+      sets.forEach(function (s) {
+        if (s.failed || Object.keys(s.done).length === s.edits.length) return;
+        var res = AP.applyAll(out, s.edits, s.done); if (!res) return;
+        out = res.out; steps.push({ s: s, res: res });
+      });
+      return { out: out, steps: steps };
+    };
+    var commit = function (steps) {
+      steps.forEach(function (st) {
+        var s = st.s; st.res.found.forEach(function (k) { s.done[k] = 1; }); s.modes = s.modes.concat(st.res.modes);
+        if (Object.keys(s.done).length === s.edits.length) { S.chunks[s.label] = 'patched' + (s.modes.indexOf('fuzzy') >= 0 ? ' (by shape)' : ''); report(); }
+      });
+    };
+    var all = stage(R.sets); if (!all.steps.length) return fn;
+    var f = compile(all.out); if (f) { commit(all.steps); return f; }
+    // something did not compile: add the features one at a time, keep the ones that compile, and switch off the one that breaks (for the whole game, so it is never half applied)
+    var keep = [], cur = src, firstErr = compile.err;
+    all.steps.forEach(function (st) {
+      var res = AP.applyAll(cur, st.s.edits, st.s.done), cand = res && compile(res.out);
+      if (cand) { cur = res.out; keep.push({ s: st.s, res: res }); }
+      else { st.s.failed = 1; S.errors.push(st.s.label + ' was switched off: its patch did not compile here (' + String(compile.err || firstErr).slice(0, 120) + ')'); report(); }
     });
-    if (!any) return fn;
-    try { return (0, eval)('(' + out + ')\n//# sourceURL=nix-patched-module'); } catch (e) { S.errors.push('a patched module did not compile: ' + String(e && e.message || e)); return fn; }
+    if (!keep.length) return fn;
+    var g = compile(cur); if (!g) { keep.forEach(function (k) { k.s.failed = 1; }); S.errors.push('a patched module did not compile: ' + String(compile.err || firstErr)); return fn; }
+    commit(keep); return g;
   };
   var fix = function (chunk) { if (Array.isArray(chunk)) for (var i = 0; i < chunk.length; i++) if (typeof chunk[i] === 'function') chunk[i] = patchFn(chunk[i]); return chunk; };
   var wrap = function (v) {
@@ -51,4 +79,12 @@
   };
   var cur = wrap(G.TURBOPACK || []);
   try { Object.defineProperty(G, 'TURBOPACK', { configurable: true, get: function () { return cur; }, set: function (v) { cur = wrap(v); } }); } catch (e) { S.errors.push('could not hook the module loader'); }
+  // after 15 s the page counts this load as good or bad for the breaker (the physics worker has no storage, so only the page does this)
+  if (!inWorker) setTimeout(function () {
+    try {
+      // only real patch errors count: a feature that simply has not loaded yet (the match engine loads when a match starts) is normal on the landing page
+      var bad = S.errors.length > 0, a = bkRead();
+      if (bad) { a.push(Date.now()); bkWrite(a); } else if (a.length) bkWrite([]);
+    } catch (e) { }
+  }, 15000);
 })();
