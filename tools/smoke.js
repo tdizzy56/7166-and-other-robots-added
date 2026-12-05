@@ -5,23 +5,24 @@
 //   node tools/smoke.js --no-net     skip the scouting panel (it needs First Pick online)
 // Exit code 0 = all checks passed. Env: BROWSER_EXE to pick a browser (Edge or Chrome).
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const args = process.argv.slice(2), HEADLESS = args.includes('--headless'), NO_NET = args.includes('--no-net'), VANILLA = args.includes('--vanilla');   // --vanilla: no extension, to see what errors the game throws on its own
+const args = process.argv.slice(2), ATT = args.includes('--attach') ? +args[args.indexOf('--attach') + 1] : 0, HEADLESS = args.includes('--headless'),   // --attach PORT: test an already running browser or the desktop app (started with --remote-debugging-port=PORT) instead of launching Edge
+ NO_NET = args.includes('--no-net'), VANILLA = args.includes('--vanilla');   // --vanilla: no extension, to see what errors the game throws on its own
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EXT = path.resolve(__dirname, '..', 'mods', 'extension');
 const BROWSERS = [process.env.BROWSER_EXE, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].filter(Boolean);
 const exe = BROWSERS.find(b => fs.existsSync(b));
 if (!exe) { console.error('no Edge or Chrome found (set BROWSER_EXE)'); process.exit(2); }
-if (!fs.existsSync(path.join(EXT, 'manifest.json'))) { console.error('mods/extension is missing: run node tools/build-all.js first'); process.exit(2); }
+if (!ATT && !fs.existsSync(path.join(EXT, 'manifest.json'))) { console.error('mods/extension is missing: run node tools/build-all.js first'); process.exit(2); }
 
 const results = []; const check = (name, ok, detail) => { results.push({ name, ok: !!ok, detail }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); };
 
 (async () => {
-  const PORT = 9300 + Math.floor(Math.random() * 600), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'frs-smoke-'));
-  const ch = spawn(exe, ['--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--no-first-run', '--no-default-browser-check', '--disable-features=DisableLoadExtensionCommandLineSwitch', ...(VANILLA ? [] : ['--load-extension=' + EXT, '--disable-extensions-except=' + EXT]), '--disable-sync', '--window-size=1400,900', '--hide-crash-restore-bubble',
+  const PORT = ATT || 9300 + Math.floor(Math.random() * 600), prof = ATT ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'frs-smoke-'));
+  const ch = ATT ? null : spawn(exe, ['--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--no-first-run', '--no-default-browser-check', '--disable-features=DisableLoadExtensionCommandLineSwitch', ...(VANILLA ? [] : ['--load-extension=' + EXT, '--disable-extensions-except=' + EXT]), '--disable-sync', '--window-size=1400,900', '--hide-crash-restore-bubble',
     ...(HEADLESS ? ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] : []), 'https://rebuilt.frsim.com/'], { stdio: 'ignore' });
   let ws, id = 0; const exc = [];
-  const finish = async code => { try { const b = await (await fetch('http://127.0.0.1:' + PORT + '/json/version')).json(); const bw = new WebSocket(b.webSocketDebuggerUrl); await new Promise(r => bw.addEventListener('open', r)); bw.send(JSON.stringify({ id: 1, method: 'Browser.close' })); await sleep(500); } catch (e) { } try { ch.kill(); } catch (e) { } try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } process.exit(code); };
+  const finish = async code => { if (ATT) { try { ws.close(); } catch (e) { } process.exit(code); } try { const b = await (await fetch('http://127.0.0.1:' + PORT + '/json/version')).json(); const bw = new WebSocket(b.webSocketDebuggerUrl); await new Promise(r => bw.addEventListener('open', r)); bw.send(JSON.stringify({ id: 1, method: 'Browser.close' })); await sleep(500); } catch (e) { } try { ch.kill(); } catch (e) { } try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } process.exit(code); };
   try {
     let page = null;
     for (let i = 0; i < 40 && !page; i++) { await sleep(1000); try { page = (await (await fetch('http://127.0.0.1:' + PORT + '/json')).json()).find(t => t.type === 'page' && /frsim/.test(t.url)); } catch (e) { } }
