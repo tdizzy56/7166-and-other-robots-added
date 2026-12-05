@@ -42,46 +42,89 @@
 // ---- custom window bar: floats over the page (no colours of its own), so the page background never has to be matched ----
 (function () {
   const cmd = c => { try { location.href = 'frsmods-cmd://' + c; } catch (e) { } };   // the app catches the navigation and cancels it; no IPC is exposed to the page
+  const SANS = 'system-ui,Segoe UI,sans-serif', MONO = 'ui-monospace,Consolas,monospace';
+  const CH = (n) => 'polygon(0 0,calc(100% - ' + n + 'px) 0,100% ' + n + 'px,100% 100%,' + n + 'px 100%,0 calc(100% - ' + n + 'px))';   // chamfered corners, the brand shape
+  const BAR_H = 34, BTN_W = 50;
+  let lastSent = '';
+  const get = k => localStorage.getItem(k) === '1', set = (k, v) => localStorage.setItem(k, v ? '1' : '0');
+
+  // ---- Discord Rich Presence (off by default). Sends only coarse facts; the page never talks to Discord itself ----
+  // the 4-character room code of the multiplayer match you are in: from the address (?room=CODE) or from a "room/code" label on the page
+  const roomCode = () => { try { const m = /[?&](?:room|r)=([A-HJ-NP-Z2-9]{4})\b/i.exec(location.search) || /\b(?:room|code|invite)\b[^A-Za-z0-9]{0,8}([A-HJ-NP-Z2-9]{4})\b/i.exec((document.body && document.body.innerText) || ''); return m ? m[1].toUpperCase() : ''; } catch (e) { return ''; } };
+  const push = () => {
+    try {
+      if (!get('nixRpc')) return;
+      const p = JSON.parse(window.__nixPresence ? window.__nixPresence() : '{}'), inGame = p.path && p.path !== '/' && !/^\/(settings|leaderboard|replays)/.test(p.path), code = roomCode(), mp = !!code;
+      const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(mp ? 'In a multiplayer match' : inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : ''));
+      const q2 = q + (mp && get('nixRpcSpec') ? '&u=' + encodeURIComponent(location.origin + '/?room=' + code) : '');
+      if (q2 !== lastSent) { lastSent = q2; location.href = q2; }
+    } catch (e) { }
+  };
+
+  const GEAR = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  const ICON = { min: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg>', max: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="2.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', close: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.6"/></svg>' };
+
   const build = () => {
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) return;   // phones have no window bar
     if (document.getElementById('nix-winbar') || !document.documentElement) return;
     const bar = document.createElement('div'); bar.id = 'nix-winbar';
-    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:0;z-index:2147483646;pointer-events:none;user-select:none';
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:0;z-index:2147483646;pointer-events:none;user-select:none;font-family:' + SANS;
     const drag = document.createElement('div');
-    drag.style.cssText = 'position:absolute;top:0;left:0;right:150px;height:9px;pointer-events:auto;cursor:default';
+    drag.style.cssText = 'position:absolute;top:0;left:0;right:' + (BTN_W * 4 + 8) + 'px;height:12px;pointer-events:auto;cursor:default';
     drag.addEventListener('mousedown', e => { if (e.button === 0 && e.detail < 2) cmd('drag'); });
     drag.addEventListener('dblclick', () => cmd('max'));
+
     const grp = document.createElement('div');
-    grp.style.cssText = 'position:absolute;top:0;right:0;display:flex;pointer-events:auto;opacity:.55;transition:opacity .15s';
-    grp.onmouseenter = () => grp.style.opacity = 1; grp.onmouseleave = () => grp.style.opacity = .55;
-    [['min', '–'], ['max', '□'], ['close', '✕']].forEach(([c, t]) => {
-      const b = document.createElement('div'); b.textContent = t;
-      b.style.cssText = 'width:44px;height:26px;display:flex;align-items:center;justify-content:center;color:#fff;font:13px system-ui,Segoe UI,sans-serif;background:rgba(0,0,0,.25);cursor:default';
-      b.onmouseenter = () => b.style.background = c === 'close' ? '#e81123' : 'rgba(255,255,255,.18)'; b.onmouseleave = () => b.style.background = 'rgba(0,0,0,.25)';
-      b.addEventListener('click', () => cmd(c)); grp.appendChild(b);
-    });
-    // Discord Rich Presence toggle (off by default, remembered): sends only coarse facts, never names
-    let rpc = localStorage.getItem('nixRpc') === '1', lastSent = '';
-    const rb = document.createElement('div'); rb.textContent = '●';
-    const paint = () => { rb.style.color = rpc ? '#5865F2' : '#fff'; rb.title = 'Discord Rich Presence: ' + (rpc ? 'on' : 'off') + ' (shows only that you are playing FRS Mods)'; };
-    rb.style.cssText = 'width:44px;height:26px;display:flex;align-items:center;justify-content:center;font:13px system-ui,sans-serif;background:rgba(0,0,0,.25);cursor:default'; paint();
-    rb.onclick = () => { rpc = !rpc; localStorage.setItem('nixRpc', rpc ? '1' : '0'); paint(); lastSent = ''; if (!rpc) cmd('presence-off'); else push(); };
-    // optional: a Spectate button on the Discord status, linking to your multiplayer room (only while in one). Off by default.
-    const sb = document.createElement('div'); sb.textContent = '▶';
-    const paintS = () => { sb.style.color = localStorage.getItem('nixRpcSpec') === '1' ? '#5865F2' : '#fff'; sb.title = 'Rich Presence Spectate button: ' + (localStorage.getItem('nixRpcSpec') === '1' ? 'on' : 'off') + ' (adds a link to join your multiplayer room to your Discord status)'; };
-    sb.style.cssText = rb.style.cssText; paintS();
-    sb.onclick = () => { localStorage.setItem('nixRpcSpec', localStorage.getItem('nixRpcSpec') === '1' ? '0' : '1'); paintS(); lastSent = ''; push(); };
-    grp.insertBefore(sb, grp.firstChild); grp.insertBefore(rb, grp.firstChild);
-    const up = document.createElement('div'); up.style.cssText = 'display:none;height:26px;align-items:center;padding:0 12px;color:#fff;background:#2a7d46;font:600 11px system-ui,Segoe UI,sans-serif;cursor:pointer';
+    grp.style.cssText = 'position:absolute;top:0;right:0;display:flex;pointer-events:auto;opacity:.7;transition:opacity .15s';
+    grp.onmouseenter = () => grp.style.opacity = 1; grp.onmouseleave = () => grp.style.opacity = .7;
+    const mk = (html, title, hover, onclick) => {
+      const b = document.createElement('div'); b.innerHTML = html; b.title = title;
+      b.style.cssText = 'width:' + BTN_W + 'px;height:' + BAR_H + 'px;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.3);cursor:default;transition:background .12s,color .12s';
+      b.onmouseenter = () => b.style.background = hover; b.onmouseleave = () => { b.style.background = panelOpen && b === gear ? 'rgba(250,204,21,.22)' : 'rgba(0,0,0,.3)'; };
+      b.addEventListener('click', onclick); return b;
+    };
+
+    // ---- settings panel (opens from the gear): Rich Presence options live here ----
+    let panelOpen = false, panel = null;
+    const toggleRow = (title, desc, key, onChange) => {
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid #2a2a2e;cursor:pointer';
+      const txt = document.createElement('div'); txt.style.cssText = 'flex:1';
+      txt.innerHTML = '<div style="font:700 13px ' + SANS + ';color:#f5f5f4">' + title + '</div><div style="font:12px/1.45 ' + SANS + ';color:#8a8a86;margin-top:3px">' + desc + '</div>';
+      const sw = document.createElement('div'); sw.style.cssText = 'flex:none;width:44px;height:20px;margin-top:2px;transform:skewX(-20deg);position:relative;transition:background .15s';
+      const knob = document.createElement('div'); knob.style.cssText = 'position:absolute;top:2px;width:16px;height:16px;background:#0c0c0d;transition:left .15s';
+      sw.appendChild(knob);
+      const paint = () => { const on = get(key); sw.style.background = on ? '#facc15' : '#3a3a3f'; knob.style.left = on ? '26px' : '2px'; knob.style.background = on ? '#0c0c0d' : '#8a8a86'; };
+      paint(); row.onclick = () => { set(key, !get(key)); paint(); onChange(); refresh(); };
+      row.appendChild(txt); row.appendChild(sw); return row;
+    };
+    const refresh = () => { if (!panel) return; const st = panel.querySelector('[data-st]'); if (st) st.textContent = get('nixRpc') ? 'ON: Discord shows what you are doing' : 'OFF: nothing is sent to Discord'; const sp = panel.querySelector('[data-sp]'); if (sp) sp.style.opacity = get('nixRpc') ? 1 : .45; };
+    const openPanel = () => {
+      panel = document.createElement('div'); panel.id = 'nix-winpanel';
+      panel.style.cssText = 'position:fixed;top:' + (BAR_H + 6) + 'px;right:10px;width:320px;padding:16px 18px 6px 20px;background:#101012;border:1px solid #2e2e33;border-left:4px solid #F91418;color:#f5f5f4;pointer-events:auto;clip-path:' + CH(16) + ';z-index:2147483646;font-family:' + SANS + ';box-shadow:0 12px 40px rgba(0,0,0,.6)';
+      panel.innerHTML = '<div style="display:flex;align-items:center;gap:9px"><i style="width:9px;height:9px;background:#F91418;transform:rotate(45deg);display:inline-block"></i><span style="font:700 11px ' + MONO + ';letter-spacing:.14em;color:#c4c4c0">DISCORD RICH PRESENCE</span></div>' +
+        '<div data-st style="font:11px ' + MONO + ';color:#77776f;margin:8px 0 12px"></div>';
+      panel.appendChild(toggleRow('Show my status', 'Shows only "In the menus", "In a match" or "In a multiplayer match" and "Mods on". Never names.', 'nixRpc', () => { lastSent = ''; if (!get('nixRpc')) cmd('presence-off'); else push(); }));
+      const sp = toggleRow('Spectate button', 'Adds a button to your status that links to your multiplayer room, so friends can join. Only while you are in one.', 'nixRpcSpec', () => { lastSent = ''; push(); });
+      sp.setAttribute('data-sp', ''); panel.appendChild(sp);
+      const foot = document.createElement('div'); foot.style.cssText = 'padding:10px 0 12px;border-top:1px solid #2a2a2e;font:11px/1.5 ' + SANS + ';color:#5e5e5a'; foot.textContent = 'Both are off until you turn them on. Discord must be running.'; panel.appendChild(foot);
+      document.documentElement.appendChild(panel); panelOpen = true; gear.style.background = 'rgba(250,204,21,.22)'; gear.style.color = '#facc15'; refresh();
+    };
+    const closePanel = () => { if (panel) panel.remove(); panel = null; panelOpen = false; gear.style.background = 'rgba(0,0,0,.3)'; gear.style.color = '#fff'; };
+    const gear = mk(GEAR, 'Settings', 'rgba(255,255,255,.18)', e => { e.stopPropagation(); panelOpen ? closePanel() : openPanel(); });
+    document.addEventListener('mousedown', e => { if (panelOpen && panel && !panel.contains(e.target) && !gear.contains(e.target)) closePanel(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen) closePanel(); });
+
+    // update pill (only when a newer release exists)
+    const up = document.createElement('div'); up.style.cssText = 'display:none;height:' + BAR_H + 'px;align-items:center;padding:0 14px;color:#0c0c0d;background:#facc15;font:700 11px ' + MONO + ';letter-spacing:.06em;text-transform:uppercase;cursor:pointer';
     up.onclick = () => { if (window.__nixUpdate) cmd('open-update?u=' + encodeURIComponent(window.__nixUpdate.url)); };
     setInterval(() => { if (window.__nixUpdate) { up.textContent = 'Update ' + window.__nixUpdate.tag + ' available'; up.style.display = 'flex'; } }, 2000);
-    grp.insertBefore(up, grp.firstChild);
+
+    grp.appendChild(up); grp.appendChild(gear);
+    grp.appendChild(mk(ICON.min, 'Minimize', 'rgba(255,255,255,.18)', () => cmd('min')));
+    grp.appendChild(mk(ICON.max, 'Maximize', 'rgba(255,255,255,.18)', () => cmd('max')));
+    grp.appendChild(mk(ICON.close, 'Close', '#e81123', () => cmd('close')));
     bar.appendChild(drag); bar.appendChild(grp); document.documentElement.appendChild(bar);
   };
-  // the 4-character room code of the multiplayer match you are in: from the address (?room=CODE) or from a "room/code" label on the page
-  const roomCode = () => { try { const m = /[?&](?:room|r)=([A-HJ-NP-Z2-9]{4})\b/i.exec(location.search) || /\b(?:room|code|invite)\b[^A-Za-z0-9]{0,8}([A-HJ-NP-Z2-9]{4})\b/i.exec((document.body && document.body.innerText) || ''); return m ? m[1].toUpperCase() : ''; } catch (e) { return ''; } };
-  const push = () => { try { if (localStorage.getItem('nixRpc') !== '1') return; const p = JSON.parse(window.__nixPresence ? window.__nixPresence() : '{}'), inGame = p.path && p.path !== '/' && !/^\/(settings|leaderboard|replays)/.test(p.path), code = roomCode(), mp = !!code;
-    const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(mp ? 'In a multiplayer match' : inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : '')); const q2 = q + (mp && localStorage.getItem('nixRpcSpec') === '1' ? '&u=' + encodeURIComponent(location.origin + '/?room=' + code) : ''); if (q2 !== lastSent) { lastSent = q2; location.href = q2; } } catch (e) { } };
   setInterval(push, 15000); setTimeout(push, 4000);
   setInterval(build, 1000); document.addEventListener('DOMContentLoaded', build); build();   // React can drop foreign nodes: put it back
 })();
