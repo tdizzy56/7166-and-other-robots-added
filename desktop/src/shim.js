@@ -66,9 +66,9 @@
     const paint = () => { rb.style.color = rpc ? '#5865F2' : '#fff'; rb.title = 'Discord Rich Presence: ' + (rpc ? 'on' : 'off') + ' (shows only that you are playing FRS Mods)'; };
     rb.style.cssText = 'width:44px;height:26px;display:flex;align-items:center;justify-content:center;font:13px system-ui,sans-serif;background:rgba(0,0,0,.25);cursor:default'; paint();
     rb.onclick = () => { rpc = !rpc; localStorage.setItem('nixRpc', rpc ? '1' : '0'); paint(); lastSent = ''; if (!rpc) cmd('presence-off'); else push(); };
-    // optional: a Spectate button on the Discord status, linking to the page you are on (only while in a match). Off by default.
+    // optional: a Spectate button on the Discord status, linking to your multiplayer room (only while in one). Off by default.
     const sb = document.createElement('div'); sb.textContent = '▶';
-    const paintS = () => { sb.style.color = localStorage.getItem('nixRpcSpec') === '1' ? '#5865F2' : '#fff'; sb.title = 'Rich Presence Spectate button: ' + (localStorage.getItem('nixRpcSpec') === '1' ? 'on' : 'off') + ' (adds a link to your current match page to your Discord status)'; };
+    const paintS = () => { sb.style.color = localStorage.getItem('nixRpcSpec') === '1' ? '#5865F2' : '#fff'; sb.title = 'Rich Presence Spectate button: ' + (localStorage.getItem('nixRpcSpec') === '1' ? 'on' : 'off') + ' (adds a link to join your multiplayer room to your Discord status)'; };
     sb.style.cssText = rb.style.cssText; paintS();
     sb.onclick = () => { localStorage.setItem('nixRpcSpec', localStorage.getItem('nixRpcSpec') === '1' ? '0' : '1'); paintS(); lastSent = ''; push(); };
     grp.insertBefore(sb, grp.firstChild); grp.insertBefore(rb, grp.firstChild);
@@ -78,8 +78,10 @@
     grp.insertBefore(up, grp.firstChild);
     bar.appendChild(drag); bar.appendChild(grp); document.documentElement.appendChild(bar);
   };
-  const push = () => { try { if (localStorage.getItem('nixRpc') !== '1') return; const p = JSON.parse(window.__nixPresence ? window.__nixPresence() : '{}'), inGame = p.path && p.path !== '/' && !/^\/(settings|leaderboard|replays)/.test(p.path);
-    const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : '')); const q2 = q + (inGame && localStorage.getItem('nixRpcSpec') === '1' ? '&u=' + encodeURIComponent(location.href.split('#')[0]) : ''); if (q2 !== lastSent) { lastSent = q2; location.href = q2; } } catch (e) { } };
+  // the 4-character room code of the multiplayer match you are in: from the address (?room=CODE) or from a "room/code" label on the page
+  const roomCode = () => { try { const m = /[?&](?:room|r)=([A-HJ-NP-Z2-9]{4})\b/i.exec(location.search) || /\b(?:room|code|invite)\b[^A-Za-z0-9]{0,8}([A-HJ-NP-Z2-9]{4})\b/i.exec((document.body && document.body.innerText) || ''); return m ? m[1].toUpperCase() : ''; } catch (e) { return ''; } };
+  const push = () => { try { if (localStorage.getItem('nixRpc') !== '1') return; const p = JSON.parse(window.__nixPresence ? window.__nixPresence() : '{}'), inGame = p.path && p.path !== '/' && !/^\/(settings|leaderboard|replays)/.test(p.path), code = roomCode(), mp = !!code;
+    const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(mp ? 'In a multiplayer match' : inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : '')); const q2 = q + (mp && localStorage.getItem('nixRpcSpec') === '1' ? '&u=' + encodeURIComponent(location.origin + '/?room=' + code) : ''); if (q2 !== lastSent) { lastSent = q2; location.href = q2; } } catch (e) { } };
   setInterval(push, 15000); setTimeout(push, 4000);
   setInterval(build, 1000); document.addEventListener('DOMContentLoaded', build); build();   // React can drop foreign nodes: put it back
 })();
