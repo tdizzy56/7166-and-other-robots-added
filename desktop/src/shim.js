@@ -43,6 +43,7 @@
 (function () {
   const cmd = c => { try { location.href = 'frsmods-cmd://' + c; } catch (e) { } };   // the app catches the navigation and cancels it; no IPC is exposed to the page
   const build = () => {
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) return;   // phones have no window bar
     if (document.getElementById('nix-winbar') || !document.documentElement) return;
     const bar = document.createElement('div'); bar.id = 'nix-winbar';
     bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:0;z-index:2147483646;pointer-events:none;user-select:none';
@@ -65,11 +66,20 @@
     const paint = () => { rb.style.color = rpc ? '#5865F2' : '#fff'; rb.title = 'Discord Rich Presence: ' + (rpc ? 'on' : 'off') + ' (shows only that you are playing FRS Mods)'; };
     rb.style.cssText = 'width:44px;height:26px;display:flex;align-items:center;justify-content:center;font:13px system-ui,sans-serif;background:rgba(0,0,0,.25);cursor:default'; paint();
     rb.onclick = () => { rpc = !rpc; localStorage.setItem('nixRpc', rpc ? '1' : '0'); paint(); lastSent = ''; if (!rpc) cmd('presence-off'); else push(); };
-    grp.insertBefore(rb, grp.firstChild);
+    // optional: a Spectate button on the Discord status, linking to the page you are on (only while in a match). Off by default.
+    const sb = document.createElement('div'); sb.textContent = '▶';
+    const paintS = () => { sb.style.color = localStorage.getItem('nixRpcSpec') === '1' ? '#5865F2' : '#fff'; sb.title = 'Rich Presence Spectate button: ' + (localStorage.getItem('nixRpcSpec') === '1' ? 'on' : 'off') + ' (adds a link to your current match page to your Discord status)'; };
+    sb.style.cssText = rb.style.cssText; paintS();
+    sb.onclick = () => { localStorage.setItem('nixRpcSpec', localStorage.getItem('nixRpcSpec') === '1' ? '0' : '1'); paintS(); lastSent = ''; push(); };
+    grp.insertBefore(sb, grp.firstChild); grp.insertBefore(rb, grp.firstChild);
+    const up = document.createElement('div'); up.style.cssText = 'display:none;height:26px;align-items:center;padding:0 12px;color:#fff;background:#2a7d46;font:600 11px system-ui,Segoe UI,sans-serif;cursor:pointer';
+    up.onclick = () => { if (window.__nixUpdate) cmd('open-update?u=' + encodeURIComponent(window.__nixUpdate.url)); };
+    setInterval(() => { if (window.__nixUpdate) { up.textContent = 'Update ' + window.__nixUpdate.tag + ' available'; up.style.display = 'flex'; } }, 2000);
+    grp.insertBefore(up, grp.firstChild);
     bar.appendChild(drag); bar.appendChild(grp); document.documentElement.appendChild(bar);
   };
   const push = () => { try { if (localStorage.getItem('nixRpc') !== '1') return; const p = JSON.parse(window.__nixPresence ? window.__nixPresence() : '{}'), inGame = p.path && p.path !== '/' && !/^\/(settings|leaderboard|replays)/.test(p.path);
-    const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : '')); if (q !== lastSent) { lastSent = q; location.href = q; } } catch (e) { } };
+    const q = 'frsmods-cmd://presence?d=' + encodeURIComponent(inGame ? 'In a match' : 'In the menus') + '&s=' + encodeURIComponent(p.modsOn === false ? 'Vanilla' : 'Mods on' + (p.bots ? ' with bots' : '')); const q2 = q + (inGame && localStorage.getItem('nixRpcSpec') === '1' ? '&u=' + encodeURIComponent(location.href.split('#')[0]) : ''); if (q2 !== lastSent) { lastSent = q2; location.href = q2; } } catch (e) { } };
   setInterval(push, 15000); setTimeout(push, 4000);
   setInterval(build, 1000); document.addEventListener('DOMContentLoaded', build); build();   // React can drop foreign nodes: put it back
 })();

@@ -1,4 +1,4 @@
-# FRS Mods Desktop (prototype, v0.1.0)
+# FRS Mods Desktop (prototype, v0.2.0)
 
 The FRC REBUILT simulator (https://rebuilt.frsim.com) in its own window, with the FRS Mods built in. Windows only for now.
 
@@ -17,5 +17,11 @@ Discord's overlay hooks games by name and by graphics API, and a WebView2 window
 ## Build
 `node tools/build-all.js`, `node desktop/prep.js`, then in `desktop/`: `cargo build --release`.
 
+## New in 0.2.0
+- **Offline mode (Windows):** while online the app keeps its own copy of the game's files in your local app data (FRS Mods\cache). Start it with no connection and single-player runs from that copy. Play once online first. The copy is yours and is never part of the app.
+- **Spectate button (optional):** the triangle in the bar adds a Spectate link to your Discord status, pointing at the page you are on while in a match. Off by default. I could not verify that the game's page address is a joinable spectate link, so treat it as experimental.
+- **Update check:** the app looks for a newer desktop release and shows a green Update pill in the bar; click to open the release page. Nothing installs by itself.
+- **Android (debug APK, untested on a device):**  (arm64). Build: install the Android SDK/NDK, then in desktop/: , . Offline mode, Rich Presence and the window bar are desktop-only.
+
 ## Not done yet
-Offline mode inside the app (the Node tools already prove single-player runs from a cache), self-update, mobile.
+Code signing, a store-ready Android build, offline mode on Android.
