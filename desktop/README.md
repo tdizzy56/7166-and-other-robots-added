@@ -8,7 +8,14 @@ The FRC REBUILT simulator (https://rebuilt.frsim.com) in its own window, with th
 - **Discord Rich Presence:** off by default. The round dot in the bar turns it on. It shows only "In the menus / In a match / In a multiplayer match" and "Mods on", never names. (The optional Spectate button adds your room link; see below.)
 - Needs the WebView2 runtime (already on Windows 10/11).
 
-## Run
+## Install (recommended)
+In Windows PowerShell:
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.ps1)))
+```
+A branded installer window downloads the newest release, installs it for your user (no admin rights), adds Start menu and optional desktop shortcuts, and registers an uninstaller in Settings > Apps. Files fetched this way carry no "downloaded from the internet" mark, so SmartScreen stays quiet. Options: `-Silent`, `-Uninstall`, `-InstallDir <path>`, `-NoShortcuts`. Or download `install.ps1` from the release and run it.
+
+## Run without installing
 Unzip and run `frs-mods.exe`. The Windows exe is not code signed yet (needs a certificate, see SIGNING.md), so SmartScreen may warn: More info, Run anyway.
 
 ## Features
