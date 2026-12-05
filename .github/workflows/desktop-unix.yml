@@ -1,0 +1,39 @@
+# Builds the Linux and macOS desktop app. Run it from the Actions tab (or push a tag desktop-unix-*).
+# The page script comes from the latest released extension zip, so no game files are needed here.
+name: Desktop Linux and macOS
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Release tag to attach the builds to (e.g. desktop-v0.3.1)', required: true }
+permissions: { contents: write }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: macos-14, name: macos-arm64 }
+          - { os: macos-13, name: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Page script from the latest extension release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download --pattern nix-extension.zip --dir /tmp/ext $(gh release list --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName' | xargs -I{} echo {}) 2>/dev/null || gh release download v0.8.9 --pattern nix-extension.zip --dir /tmp/ext
+          mkdir -p desktop/resources && unzip -o /tmp/ext/nix-extension.zip guard.js -d desktop/resources
+      - name: Build
+        working-directory: desktop
+        run: cargo build --release
+      - name: Pack
+        run: |
+          mkdir out && cp desktop/target/release/frs-mods out/ && cp desktop/README.md out/
+          tar -czf frs-mods-desktop-${{ matrix.name }}.tar.gz -C out .
+      - name: Attach to release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "${{ inputs.tag }}" frs-mods-desktop-${{ matrix.name }}.tar.gz --clobber
