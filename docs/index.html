@@ -86,15 +86,64 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 .warn{display:flex;gap:12px;align-items:flex-start;max-width:640px;margin:-16px 0 36px;padding:10px 14px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fca5a5;font-size:13.5px;line-height:1.45;opacity:0;animation:rise2 .7s .3s cubic-bezier(.2,.8,.2,1) forwards}.warn b{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#f87171;white-space:nowrap;padding-top:2px}
 .dl{margin-left:auto;align-self:center;font:500 12px var(--mono);color:var(--mute);display:none}.dl b{color:var(--y)}nav .v{margin-left:16px}nav .dl.on{display:block}@media(max-width:560px){nav .dl{display:none!important}}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-right:0;margin:0 0 32px}.stat{padding:16px 18px;border-right:1px solid var(--line);background:rgba(21,21,23,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.stat b{display:block;font:800 clamp(28px,5vw,40px)/1 var(--sans);letter-spacing:-.01em}.stat span{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}.stat.hl b{color:var(--y)}
+
+/* ---- geometric pass: stripes, chamfers, diamonds (same angle as the logo notch and the installer) ---- */
+.wrap{position:relative}
+.tag{display:inline-flex;align-items:center;gap:10px;margin-top:clamp(72px,12vh,128px);font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);opacity:0;animation:rise2 .7s forwards}
+.tag i,.dm{display:inline-block;width:9px;height:9px;background:#f91418;transform:rotate(45deg)}
+h1{margin-top:18px}
+.stripes{position:absolute;right:-40px;top:0;width:min(560px,70vw);height:620px;z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.stripes i{position:absolute;top:-20px;height:700px;transform:skewX(-24deg);animation:slide 1s cubic-bezier(.2,.8,.2,1) both}
+.stripes i:nth-child(1){right:210px;width:150px;background:#f91418;opacity:.9;animation-delay:.1s}
+.stripes i:nth-child(2){right:120px;width:56px;background:var(--y);animation-delay:.22s}
+.stripes i:nth-child(3){right:20px;width:70px;background:#f2f2f0;opacity:.07;animation-delay:.34s}
+@keyframes slide{from{transform:translateX(160px) skewX(-24deg);opacity:0}}
+h1 em{position:relative}
+.frame{position:relative}
+.frame .shot.hero{clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px))}
+.frame::before,.frame::after{content:"";position:absolute;width:30px;height:30px;pointer-events:none;z-index:2;background:linear-gradient(to bottom left,transparent calc(50% - 1.5px),var(--y) calc(50% - 1.5px),var(--y) calc(50% + 1.5px),transparent calc(50% + 1.5px))}
+.frame::before{right:0;top:0}.frame::after{left:0;bottom:0}
+.eyebrow{display:flex;align-items:center;gap:10px}.eyebrow::before{content:"";width:9px;height:9px;background:var(--y);transform:rotate(45deg);flex:none}
+.card{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
+
+/* download section */
+.dls{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.dlc{position:relative;padding:20px 20px 20px 24px;background:rgba(21,21,23,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));display:flex;flex-direction:column;gap:10px;transition:background .2s,transform .2s}
+.dlc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faint)}
+.dlc:hover{background:rgba(32,32,36,.75);transform:translateY(-3px)}
+.dlc.rec{border-color:var(--y)}.dlc.rec::before{background:var(--y)}
+.dlc h3{font:800 20px var(--sans);text-transform:uppercase;letter-spacing:.02em}
+.dlc p{color:var(--mute);font-size:14px;flex:1}
+.dlc .badge{display:none;font:700 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#0c0c0d;background:var(--y);padding:4px 10px;align-self:flex-start;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%)}
+.dlc.rec .badge{display:inline-block}
+.dlc .meta{font:500 11px var(--mono);color:var(--faint);letter-spacing:.04em}
+.dlc .btn{text-align:center;padding:12px 18px}
+.cmd{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--bg)}
+.cmd code{flex:1;border:0;padding:9px 10px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none}
+.cmd button{border:0;border-left:1px solid var(--line);background:var(--blk);color:var(--mute);font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:0 14px;cursor:pointer}
+.cmd button:hover{color:var(--y)}
+.steps-note{margin-top:18px}
+
+/* changelog timeline */
+.cl{border:0;position:relative;padding:0 0 0 34px;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.cl::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--y),#3a3a40 12%,#3a3a40)}
+.rel{border:1px solid var(--line)!important;margin-bottom:14px;clip-path:polygon(-44px -10px,calc(100% - 16px) -10px,100% 16px,100% 100%,-44px 100%);overflow:visible}
+.rel::before{left:-34px!important;top:18px!important;bottom:auto!important;width:10px!important;height:10px!important;margin-left:6px;background:var(--faint)!important;transform:rotate(45deg);box-shadow:0 0 0 4px var(--bg)}
+.rel:first-child::before{background:var(--y)!important}
+.rel:first-child{border-color:rgba(250,204,21,.5)!important}
+@media(max-width:640px){.stripes{opacity:.3;right:-120px}}
+.more{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);border:1px solid var(--line)}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
+<div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="tag"><i></i>FRC REBUILT &middot; MODDED</div>
 <h1>Mod the <em>sim.</em></h1>
-<p class="lead">A browser extension for the FRC REBUILT simulator: custom robots, AI bots, in-game scouting and an optional graphics overhaul.</p>
-<div class="row"><a class="btn y" id="dlbtn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
+<p class="lead">Mods for the FRC REBUILT simulator: custom robots, AI bots, in-game scouting and an optional graphics overhaul. On Windows, on Android, or in your browser.</p>
+<div class="row"><a class="btn y" id="dlbtn" href="#get">Download</a><a class="btn" href="https://rebuilt.frsim.com/">Open the sim</a><a class="btn" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim">Source</a></div>
 <div class="warn"><b>No cheating</b><span>This mod does not allow cheating. It has many failsafes and safeguards that block modded robots and bots from posting scores.</span></div>
 <div class="stats rv"><div class="stat hl"><b id="dlbig">—</b><span>Downloads</span></div><div class="stat"><b id="verbig">—</b><span>Latest version</span></div><div class="stat"><b>3</b><span>Custom robots</span></div><div class="stat"><b>5</b><span>AI bots per match</span></div></div>
-<img class="shot hero" src="img/home.png" alt="The sim with mods loaded">
+<div class="frame"><img class="shot hero" src="img/home.png" alt="The sim with mods loaded"></div>
 <div class="eyebrow rv">What it adds</div>
 <div class="grid rv">
 <div class="card"><img src="img/bots-setup.png" alt=""><div><h3>AI bots</h3><p>Add AI teammates and opponents in singleplayer; place and aim them on the starting-spot map.</p></div></div>
@@ -102,12 +151,43 @@ h1,.lead,.row,.shot.hero{filter:blur(12px);animation-name:rise2}
 <div class="card"><img src="img/graphics-settings.png" alt=""><div><h3>Graphics</h3><p>Golden hour or daylight, with sliders in Settings → Display.</p></div></div>
 <div class="card"><img src="img/multiplayer.png" alt=""><div><h3>Native feel</h3><p>Buttons and panels use the game's own styling, with a status pill that flags failed patches.</p></div></div>
 </div>
-<div class="eyebrow rv">Install</div>
+<div class="eyebrow rv" id="get">Get FRS Mods</div>
+<div class="dls rv">
+<div class="dlc" id="c-win"><span class="badge">Recommended for you</span><h3>Windows app</h3><p>The sim in its own window with the mods built in, optional Discord status, and offline play after one online run. One command installs it.</p>
+<div class="cmd"><code id="cmd">&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.ps1)))</code><button id="copy" type="button">Copy</button></div>
+<a class="btn y" id="a-win" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the zip</a><span class="meta" id="m-win">Paste the command in Windows PowerShell</span></div>
+<div class="dlc" id="c-and"><span class="badge">Recommended for you</span><h3>Android</h3><p>The same mods in an Android app, signed with the project key, with offline play after one online run. Allow installs from your browser when asked.</p>
+<a class="btn y" id="a-and" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the APK</a><span class="meta" id="m-and">arm64 phones and tablets</span></div>
+<div class="dlc" id="c-ext"><span class="badge">Recommended for you</span><h3>Browser extension</h3><p>Edge or Chrome on any computer. Load it unpacked in three steps; it updates its patch rules by itself.</p>
+<a class="btn y" id="a-ext" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Download the extension</a><span class="meta" id="m-ext">Edge, Chrome, Brave</span></div>
+</div>
+<div class="eyebrow rv steps-note">Extension install</div>
 <ol class="rv"><li><span><b>Download</b> <code>nix-extension.zip</code> from the latest release and unzip it.</span></li><li><span>Open <b>edge://extensions</b> (or chrome://extensions) and turn on <b>Developer mode</b>.</span></li><li><span>Click <b>Load unpacked</b>, choose the unzipped folder, then open the sim.</span></li></ol>
 <div class="eyebrow rv">Changelog</div><div class="cl rv" id="cl"></div>
 <footer>Fan project, not affiliated with FIRST or FRS. Do not submit scores with a modded robot or with bots on. Bot AI by tdizzy56 and scouting data by First Pick, both used with permission. Built by <a href="https://viratwiz.com">Virat Ponugoti</a>, a member of <a href="https://team10989.org">Team 10989</a>.<br>&copy; 2026 <a href="https://viratwiz.com">Virat Ponugoti</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="https://viratwiz.com">viratwiz.com</a> · <a href="https://team10989.org">team10989.org</a></footer>
 </div>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
+<script>
+(function(){
+var ua=navigator.userAgent,os=/Android/i.test(ua)?'and':/Windows/i.test(ua)?'win':'ext';
+var rec=document.getElementById('c-'+os);if(rec){rec.classList.add('rec');rec.parentNode.insertBefore(rec,rec.parentNode.firstChild)}
+var cp=document.getElementById('copy');if(cp)cp.addEventListener('click',function(){var b=this;try{navigator.clipboard.writeText(document.getElementById('cmd').textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})}catch(e){}});
+function mb(n){return (n/1048576).toFixed(1)+' MB'}
+function apply(d){
+ if(d.win){var a=document.getElementById('a-win');a.href=d.win.u;document.getElementById('m-win').textContent='v'+d.win.v+' · '+mb(d.win.s)+' · or paste the command in Windows PowerShell'}
+ if(d.and){var b=document.getElementById('a-and');b.href=d.and.u;document.getElementById('m-and').textContent='v'+d.and.v+' · '+mb(d.and.s)+' · arm64 phones and tablets'}
+ if(d.ext){var c=document.getElementById('a-ext');c.href=d.ext.u;document.getElementById('m-ext').textContent='v'+d.ext.v+' · '+mb(d.ext.s)+' · Edge, Chrome, Brave'}
+}
+var K='frsRel',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+if(cache&&Date.now()-cache.t<36e5){apply(cache.d)}else{
+ fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=30').then(function(r){return r.json()}).then(function(rs){
+  var d={};rs.forEach(function(r){var t=r.tag_name||'',m=/^desktop-v(\d+\.\d+\.\d+)$/.exec(t);(r.assets||[]).forEach(function(a){var n=a.name,o={u:a.browser_download_url,s:a.size};
+   if(m&&/^frs-mods-desktop-windows-.*\.zip$/.test(n)&&(!d.win||m[1]>d.win.v)){o.v=m[1];d.win=o}
+   if(m&&/^frs-mods-android-v.*\.apk$/.test(n)&&(!d.and||m[1]>d.and.v)){o.v=m[1];d.and=o}
+   if(!m&&n==='nix-extension.zip'&&!d.ext){o.v=t.replace(/^v/,'').split(/\s/)[0];d.ext=o}})});
+  apply(d);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}}).catch(function(){if(cache)apply(cache.d)})}
+})();
+</script>
 <script src="changelog-data.js"></script>
 <script>
 (function(){var b=document.getElementById('dlbtn');if(b)b.addEventListener('click',function(){try{window.va('event',{name:'download_click'})}catch(e){}});

@@ -98,11 +98,11 @@
       if (el) { if (!el.isConnected && document.documentElement) document.documentElement.appendChild(el); if (rb && !rb.isConnected && document.documentElement) document.documentElement.appendChild(rb); return; }                  // React re-renders can drop foreign nodes: put it back
       if (!document.documentElement) return;
       try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var fs_ = document.createElement('style'); fs_.id = 'nix-mods-font'; fs_.textContent = '@font-face{font-family:"NixArchivo";src:url(chrome-extension://' + xid + '/fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(fs_); } } catch (e) { }
-      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:600 11px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.01em;padding:5px 11px;border-radius:999px;border:1px solid;cursor:pointer;white-space:nowrap;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 10.5px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 15px 7px 14px;border-radius:0;border:1px solid;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));cursor:pointer;white-space:nowrap;user-select:none';
       el.addEventListener('click', () => { open = !open; render(); });
       document.documentElement.appendChild(el);
       rb = document.createElement('div'); rb.id = 'nix-mods-retry'; rb.textContent = '↻'; rb.title = 'Retry the mods (reloads the page)';
-      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:0;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));cursor:pointer;user-select:none';
       rb.addEventListener('click', () => { try { sessionStorage.removeItem('nixSwReload'); } catch (e) { } location.reload(); });
       document.documentElement.appendChild(rb);
     };
@@ -116,8 +116,8 @@
     };
     const render = () => {
       make(); if (!el) return; const s = state(), c = COL[s.k];
-      el.textContent = (s.k === 'ok' ? '✓ ' : s.k === 'bad' ? '⚠ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2];
-      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147482900;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:10px 13px;border-radius:10px;background:#10141a;color:#e8ecf2;border:1px solid #3a4658;box-shadow:0 4px 16px rgba(0,0,0,.5)'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
+      el.textContent = (s.k === 'ok' ? '◆ ' : s.k === 'bad' ? '▲ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2]; el.style.boxShadow = 'inset 4px 0 0 ' + c[1];
+      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147482900;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:12px 16px 12px 18px;border-radius:0;background:#101012;color:#e8ecf2;border:1px solid #2e2e33;border-left:3px solid #F91418;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
       try { document.documentElement.setAttribute('data-nix-status', JSON.stringify({ k: s.k, t: s.t, d: s.d })); } catch (e) { }
       const show = cfg().badge !== false; el.style.display = show ? '' : 'none'; if (rb) rb.style.display = show ? 'flex' : 'none'; if (!show && box) box.style.display = 'none';
       place();
@@ -131,7 +131,7 @@
       const lr = logo.getBoundingClientRect(); if (!lr.width || !lr.height) { if (t) t.style.display = 'none'; return; }
       const lh = lr.height, pad = Math.round(lh * 0.22);
       if (!t) { t = document.createElement('span'); t.id = 'nix-m-mark'; t.title = 'FRS Mods'; t.innerHTML = M_SVG; document.documentElement.appendChild(t); }
-      t.style.cssText = 'position:fixed;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;pointer-events:none;background:#fff;height:' + lh + 'px;padding:' + pad + 'px;left:' + Math.round(lr.right + lh * 0.4) + 'px;top:' + Math.round(lr.top - pad) + 'px';
+      t.style.cssText = 'position:fixed;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;pointer-events:none;background:#fff;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);height:' + lh + 'px;padding:' + pad + 'px;left:' + Math.round(lr.right + lh * 0.4) + 'px;top:' + Math.round(lr.top - pad) + 'px';
     } catch (e) { } };
     // Everything the pill adds to the page (the M mark in the navbar, the pill, fonts) waits until React has hydrated: editing the
     // server-rendered DOM earlier makes React throw hydration error #418. Hydrated = the page has loaded and React has tagged an element.
