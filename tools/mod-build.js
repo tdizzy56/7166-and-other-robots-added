@@ -15,13 +15,13 @@ const FILES = fs.readdirSync(SRCDIR).filter(f => f.endsWith('.js'));
 function chunkWith(anchor, what) { const hit = FILES.filter(f => fs.readFileSync(path.join(SRCDIR, f), 'utf8').includes(anchor)); if (hit.length !== 1) throw new Error(`chunk for "${what}": expected 1 file, found ${hit.length}`); return hit[0]; }
 fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));   // stale patched chunks from an older build must not linger
 fs.mkdirSync(OUT, { recursive: true });
-const ROSTER = chunkWith('=[2910,7558,1690,', 'roster'); let s = fs.readFileSync(path.join(SRCDIR, ROSTER), 'utf8'); console.log('roster chunk:', ROSTER);
+const ROSTER = (() => { const hit = FILES.filter(f => /let \w+=\[2910,7558,1690,/.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (hit.length !== 1) throw new Error('chunk for roster: expected 1 file, found ' + hit.length); return hit[0]; })(); let s = fs.readFileSync(path.join(SRCDIR, ROSTER), 'utf8'); console.log('roster chunk:', ROSTER);
 const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mods', 'robot-overrides.json'), 'utf8'));
 function patch(find, repl, what) { const n = s.split(find).length - 1; if (n !== 1) throw new Error(`patch "${what}": expected 1 match, found ${n}`); s = s.replace(find, () => repl); console.log('patched:', what); }
 
 // 1. allowed teams
 // the game's minified names change between builds: find the allow-list and the robot array by shape
-const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,o\)=>o\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,o\)=>o\[a\]=e\)[;,]/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
+const AL = /let (\w+)=\[2910,7558,/.exec(s)[1], TM = /(\w+)\.forEach\(\(e,a,(\w)\)=>\2\[a\]=\{\.\.\.e,skins:\(0,([\w$]+)\.R\)\(e\.skins\)\}\),\1\.forEach\(\(e,a,\2\)=>\2\[a\]=e\)[;,]/.exec(s), ARR = TM[1]; console.log('roster names: allow-list', AL, 'robots', ARR);
 patch('let ' + AL + '=[2910,7558,', 'let ' + AL + '=[293,484,10989,2910,7558,', 'roster allow-list');
 // 2. the robot itself
 const D = '$';
@@ -70,11 +70,12 @@ fs.writeFileSync(path.join(OUT, ROSTER), s);
 { const pn = chunkWith('moving:"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove', 'spec panel'); let t = fs.readFileSync(path.join(SRCDIR, pn), 'utf8'); const find = 'moving:"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove', n = t.split(find).length - 1; if (n !== 1) throw new Error('panel patch: expected 1 match, found ' + n);
   t = t.replace(find, () => 'moving:e.number===10989?' + (spec.shootOnMovePct / 100) + ':"generic"===e.brain.kind&&void 0!==e.brain.shownOnMove'); fs.writeFileSync(path.join(OUT, pn), t); console.log('patched: spec panel shoot-on-move (' + pn + ')'); }
 // the robot builder (chunk 2ljj0tdpkjpca.js, module 71568): inject mods/nix-render.js and wrap the builder's return value
-{ const bn = chunkWith('e.s(["k",0,function(e,c,h){let d=new Map(c.parts', 'robot builder'); let t = fs.readFileSync(path.join(SRCDIR, bn), 'utf8'); const inj = fs.readFileSync(path.join(__dirname, '..', 'mods', 'nix-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'bruiser-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'spike-render.js'), 'utf8');
+const BHDR = /e\.s\(\["k",0,function\(e,(\w+),(\w+)\)\{let \w+=new Map\(\1\.parts/;
+{ const bn = (() => { const hit = FILES.filter(f => BHDR.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (hit.length !== 1) throw new Error('chunk for robot builder: expected 1 file, found ' + hit.length); return hit[0]; })(); let t = fs.readFileSync(path.join(SRCDIR, bn), 'utf8'); const inj = fs.readFileSync(path.join(__dirname, '..', 'mods', 'nix-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'bruiser-render.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, '..', 'mods', 'spike-render.js'), 'utf8');
   const rep = (find, to, what) => { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`builder patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => to); console.log('patched:', what); };
-  rep('e.s(["k",0,function(e,c,h){let d=new Map(c.parts', inj + '\ne.s(["k",0,function(e,c,h){let d=new Map(c.parts', 'inject renderer');
-  rep('let Y=new Map;return{root:y,parts:M,', 'let Y=new Map;return __nixPost({root:y,parts:M,', 'wrap builder return (open)');
-  rep('j?.traverse(e=>e.isMesh&&e.geometry.dispose())}}},"z"', 'j?.traverse(e=>e.isMesh&&e.geometry.dispose())}},c,h)},"z"', 'wrap builder return (close)');
+  const hdr = BHDR.exec(t), HD = hdr[0], RB = hdr[1], RC = hdr[2]; rep(HD, inj + '\n' + HD, 'inject renderer');
+  { const m = /let (\w+)=new Map;return\{root:(\w+),parts:(\w+),/.exec(t); if (!m) throw new Error('builder return not found'); rep(m[0], 'let ' + m[1] + '=new Map;return __nixPost({root:' + m[2] + ',parts:' + m[3] + ',', 'wrap builder return (open)'); }
+  { const m = /(\w+\?\.traverse\(e=>e\.isMesh&&e\.geometry\.dispose\(\)\))\}\}\},"z"/.exec(t); if (!m) throw new Error('builder close not found'); rep(m[0], m[1] + '}},' + RB + ',' + RC + ')},"z"', 'wrap builder return (close)'); }
   fs.writeFileSync(path.join(OUT, bn), t); }
 
 // distance rules for 10989: accuracy falls off linearly from range.fromM to range.maxM (extra random turn wobble + occasional dropped trigger), and beyond maxM the shooter cannot fire
@@ -203,8 +204,9 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
   rep('.3*!r', `(${G}.on?(${G}.sceneEnv??.6):.3)*!r`, 'environment intensity');
   // 8. phase 2: the environment maps come from our sky (tools/ext-gfx.js) instead of the game's studio scenes.
   //    The game builds two maps once per renderer: `reflection` (everything except metals) and `metal`; metals take `shine` from material userData.
+  const REACT = (/\(0,(\w+)\.useMemo\)\(/.exec(t) || [])[1]; if (!REACT) throw new Error('react alias not found');   // the game's name for React changes between builds
   rep('function rc(){let e=(0,l.f)(e=>e.get),',
-    'function rc(){let __fx=(0,u.useReducer)(x=>x+1,0)[1];(0,u.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,l.f)(e=>e.get),',
+    'function rc(){let __fx=(0,' + REACT + '.useReducer)(x=>x+1,0)[1];(0,' + REACT + '.useEffect)(()=>{let h=()=>__fx();addEventListener("nix-gfx",h);return()=>removeEventListener("nix-gfx",h)},[]);let e=(0,l.f)(e=>e.get),',
     'live updates: re-render the scene when a setting changes');
   rep('if(ro&&ro.renderer===e)return ro;let t=new nZ.f,n=new nY.c(e),r=n.fromScene(t,.04).texture,i=(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose()});return ro={renderer:e,reflection:r,metal:i,probe:o}',
     'let K=globalThis.__nixGfxEnvKey?globalThis.__nixGfxEnvKey():"off";if(ro&&ro.renderer===e&&ro.key===K)return ro;let P=ro,t=new nZ.f,n=new nY.c(e),X=K!=="off",S1=X?globalThis.__nixGfxSky(y,2.2):null,S2=X?globalThis.__nixGfxSky(y,9):null,r=n.fromScene(X?S1:t,.04).texture,i=X?n.fromScene(S2,.03).texture:(0,n3.f)(n).texture;n.dispose();let a=new nY.P(32,{type:y.HN});new y.pg(.1,100,a).update(e,X?S1:t);let o=nK.fromCubeRenderTarget(e,a).then(e=>e.sh).finally(()=>{a.dispose(),t.dispose(),S1&&S1.userData.nixDispose(),S2&&S2.userData.nixDispose()});return P&&P.renderer===e&&setTimeout(()=>{try{P.reflection.dispose(),P.metal.dispose()}catch(z){}},800),ro={renderer:e,reflection:r,metal:i,probe:o,key:K}',
