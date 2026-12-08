@@ -1,8 +1,17 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.8',
+    version: '1.0.0',
     entries: [
+      { v: '1.0.0', t: 'FRS Mods 1.0: one release for every platform', items: [
+        'One release now carries everything: the browser extension, the Windows, Linux and macOS desktop app, and the Android app',
+        'Fixed: bots in singleplayer work again after the latest game update (up to 3 per alliance, you included)',
+        'New bot position picker: markers look like the game\'s own, and a bot can only be placed where the game allows a robot to start (robot size, heading, walls, hub, trench height) and never inside another robot',
+        'Patches now find their place in the game by shape, so most game updates no longer break them',
+        'Desktop app: settings gear next to minimize opens the Rich Presence panel; taller window bar; Rich Presence now actually sends',
+        'Restyled status pill that stays under the game\'s intro animation',
+        'New development tools (node tools/dev.js): build diffing, offline patch check and a one-command update check, see docs/DEV-TOOLS.md'
+      ] },
       { v: '0.8.8', t: 'Works with the latest game update, sturdier loader', items: [
         'Fixed: the 29 Nov game update stopped the mods from loading; patches now match the new build',
         'Each feature is compile-checked on its own: if one cannot be applied it is switched off and the rest keep working',

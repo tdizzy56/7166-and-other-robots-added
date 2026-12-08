@@ -175,16 +175,19 @@ var cp=document.getElementById('copy');if(cp)cp.addEventListener('click',functio
 function mb(n){return (n/1048576).toFixed(1)+' MB'}
 function apply(d){
  if(d.win){var a=document.getElementById('a-win');a.href=d.win.u;document.getElementById('m-win').textContent='v'+d.win.v+' · '+mb(d.win.s)+' · or paste the command in Windows PowerShell'}
+ if(d.lin||d.mac){var w=document.getElementById('m-win'),u=document.createElement('span'),h=[];u.className='meta';u.style.display='block';u.style.marginTop='6px';if(d.lin)h.push('<a href="'+d.lin.u+'">Linux</a>');(d.mac||[]).forEach(function(x){h.push('<a href="'+x.u+'">macOS '+x.k+'</a>')});u.innerHTML='Also: '+h.join(' · ');w.parentNode.appendChild(u)}
  if(d.and){var b=document.getElementById('a-and');b.href=d.and.u;document.getElementById('m-and').textContent='v'+d.and.v+' · '+mb(d.and.s)+' · arm64 phones and tablets'}
  if(d.ext){var c=document.getElementById('a-ext');c.href=d.ext.u;document.getElementById('m-ext').textContent='v'+d.ext.v+' · '+mb(d.ext.s)+' · Edge, Chrome, Brave'}
 }
 var K='frsRel',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
 if(cache&&Date.now()-cache.t<36e5){apply(cache.d)}else{
  fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=30').then(function(r){return r.json()}).then(function(rs){
-  var d={};rs.forEach(function(r){var t=r.tag_name||'',m=/^desktop-v(\d+\.\d+\.\d+)$/.exec(t);(r.assets||[]).forEach(function(a){var n=a.name,o={u:a.browser_download_url,s:a.size};
-   if(m&&/^frs-mods-desktop-windows-.*\.zip$/.test(n)&&(!d.win||m[1]>d.win.v)){o.v=m[1];d.win=o}
-   if(m&&/^frs-mods-android-v.*\.apk$/.test(n)&&(!d.and||m[1]>d.and.v)){o.v=m[1];d.and=o}
-   if(!m&&n==='nix-extension.zip'&&!d.ext){o.v=t.replace(/^v/,'').split(/\s/)[0];d.ext=o}})});
+  var d={};rs.forEach(function(r){var t=r.tag_name||'',m=/^(?:desktop-)?v(\d+\.\d+\.\d+)$/.exec(t),gt=function(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<3;i++){if(+a[i]!==+b[i])return +a[i]>+b[i]}return false};(r.assets||[]).forEach(function(a){var n=a.name,o={u:a.browser_download_url,s:a.size};
+   if(m&&/^frs-mods-desktop-windows-.*\.zip$/.test(n)&&(!d.win||gt(m[1],d.win.v))){o.v=m[1];d.win=o}
+   if(m&&/^frs-mods-android-v.*\.apk$/.test(n)&&(!d.and||gt(m[1],d.and.v))){o.v=m[1];d.and=o}
+   if(m&&/^frs-mods-desktop-linux-.*\.tar\.gz$/.test(n)&&(!d.lin||gt(m[1],d.lin.v))){o.v=m[1];d.lin=o}
+   if(m&&/^frs-mods-desktop-macos-.*\.tar\.gz$/.test(n)){(d.mac=d.mac||[]).push({u:o.u,s:o.s,v:m[1],k:/arm64/.test(n)?'Apple silicon':'Intel'})}
+   if(n==='nix-extension.zip'){var tv=t.replace(/^(desktop-)?v/,'').split(/\s/)[0];if(!d.ext||gt(tv,d.ext.v)){o.v=tv;d.ext=o}}})});
   apply(d);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}}).catch(function(){if(cache)apply(cache.d)})}
 })();
 </script>

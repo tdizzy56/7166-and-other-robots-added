@@ -45,7 +45,7 @@ fn check_update(w: tauri::WebviewWindow) {
         let Ok(mut resp) = ureq::get("https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=20").header("User-Agent", "frs-mods-desktop").call() else { return };
         let Ok(v) = resp.body_mut().read_json::<serde_json::Value>() else { return };
         let cur: Vec<u32> = env!("CARGO_PKG_VERSION").split('.').filter_map(|p| p.parse().ok()).collect();
-        let best = v.as_array().into_iter().flatten().filter_map(|r| { let t = r["tag_name"].as_str()?; let n: Vec<u32> = t.strip_prefix("desktop-v")?.split('.').filter_map(|p| p.parse().ok()).collect(); Some((n, t.to_string(), r["html_url"].as_str()?.to_string())) }).max_by(|a, b| a.0.cmp(&b.0));
+        let best = v.as_array().into_iter().flatten().filter_map(|r| { let t = r["tag_name"].as_str()?; let n: Vec<u32> = t.strip_prefix("desktop-v").or_else(|| t.strip_prefix("v"))?.split('.').filter_map(|p| p.parse().ok()).collect(); if t.starts_with("v") && n.first().copied().unwrap_or(0) < 1 { return None; } Some((n, t.to_string(), r["html_url"].as_str()?.to_string())) }).max_by(|a, b| a.0.cmp(&b.0));
         if let Some((n, tag, url)) = best { if n > cur && url.starts_with("https://github.com/vrobot-2/") { std::thread::sleep(std::time::Duration::from_secs(8)); let _ = w.eval(&format!("window.__nixUpdate={{tag:{:?},url:{:?}}}", tag.trim_start_matches("desktop-"), url)); } }
     });
 }

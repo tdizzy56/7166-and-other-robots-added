@@ -9,7 +9,7 @@
  *   2. after the roster has been normalised, a robot built from 2910's normalised spec is pushed, with team 10989's own name and numbers.
  */
 const fs = require('fs'), path = require('path');
-const SRCDIR = path.join(__dirname, '..', process.env.SRC_DIR || 'site-js-live'), OUT = path.join(__dirname, '..', 'mods', 'patched');
+const SRCDIR = path.join(__dirname, '..', process.env.SRC_DIR || 'site-js-live'), OUT = process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(__dirname, '..', 'mods', 'patched');
 const FILES = fs.readdirSync(SRCDIR).filter(f => f.endsWith('.js'));
 // find the one chunk that contains an anchor (chunk file names change with every game build; the code text does not, unless the game changed that code)
 function chunkWith(anchor, what) { const hit = FILES.filter(f => fs.readFileSync(path.join(SRCDIR, f), 'utf8').includes(anchor)); if (hit.length !== 1) throw new Error(`chunk for "${what}": expected 1 file, found ${hit.length}`); return hit[0]; }
@@ -108,23 +108,36 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 // ---- bots in singleplayer ----
 // The match config for a solo match has one robot. The page (tools/ext-bots.js) adds `nixBots` [{team, alliance, start}] to the worker's prepare/create
 // messages and `nixBotIn` {robotId: input} to its input messages; these patches add those robots to the match and feed their inputs to the engine.
+// Every anchor is matched by SHAPE (a regex that captures the game's minified names), so a game update that renames variables does not break them.
 {
+  const findChunk = (re, what) => { const hit = FILES.filter(f => re.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (hit.length !== 1) throw new Error(`bots: chunk for "${what}": expected 1 file, found ${hit.length}`); return hit[0]; };
+  // physics worker: tz(create message, team) picks the engine; step loop; input message
+  const TZ = /(async )?function (\w+)\(t,e\)\{return"wasm"===t\.engine\?\(0,(\w+)\.(\w+)\)\(t,e\):\(0,(\w+)\.(\w+)\)\(t,e\)\}/;
+  const STEP = /else (\w+)\.log&&(\w+)\.set\(\1\.robot,\1\.log\.step\((\w+)\)\),(\w+)\.step\(\2\),(\w+)\(\1,\4\)/;
+  const INPUT = /case"input":(\w+)=(\w+)\.input,/;
+  const KEY = /!0===t\.troll,t\.engine\?\?null((?:,!0===t\.ice)?)\]\)/;
+  const STORE = /let (\w+)=\{view:null,prev:\[\],(?:(?!\};).)*?halves:new Map\};/;
   let WK = null, ST = null;
-  try { WK = chunkWith('function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'physics worker'); } catch (e) { console.log('patched: skipping bots (physics worker anchor missing)'); }
-  try { ST = chunkWith('!0===t.troll,t.engine??null])', 'game store'); } catch (e) { console.log('patched: skipping bots (game store anchor missing)'); }
+  try { WK = findChunk(TZ, 'physics worker'); } catch (e) { console.log('patched: skipping bots (' + e.message + ')'); }
+  try { ST = findChunk(KEY, 'game store'); } catch (e) { console.log('patched: skipping bots (' + e.message + ')'); }
   if (!WK || !ST) { console.log('patched: bots block skipped'); } else {
-  const fix = (name, list) => { let t = fs.readFileSync(path.join(SRCDIR, name), 'utf8'); for (const [find, repl, what] of list) { const n = t.split(find).length - 1; if (n !== 1) throw new Error(`bots patch "${what}": expected 1 match, found ${n}`); t = t.replace(find, () => repl); console.log('patched:', what); } fs.writeFileSync(path.join(OUT, name), t); };
-  const BOT = '...(t.nixBots||[]).map((b,k)=>({id:k+1,team:b.team,alliance:b.alliance,start:b.start,preload:8,local:!1}))';
-  fix(WK, [
-    // NOTE: this FRS build dropped the robots array from the singleplayer create message (it now sends only `team`), and
-    // the wasm factory builds the match from that team alone, so bots cannot be injected with a string patch here yet.
-    // The input plumbing below is kept ready for when creation is added; it is inert without bots in the match.
-    ['function tz(t,e){return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'function tz(t,e){if(t.nixBots&&t.nixBots.length){let b=[];for(let x of t.nixBots)try{b.push({...x,team:(0,s.teamByNumber)(x.team)})}catch(z){}t={...t,nixBots:b}}return"wasm"===t.engine?(0,F.i)(t,e):(0,r.a)(t,e)}', 'bots: resolve bot teams in the worker'],
-    ['case"input":ta=h.input,', 'case"input":ta=h.input,globalThis.__nixBotIn=h.nixBotIn||null,', 'bots: take the bots\' inputs from the page'],
-    ['else i.log&&tn.set(i.robot,i.log.step(n)),h.step(tn),tx(i,h)', 'else i.log&&tn.set(i.robot,i.log.step(n)),(()=>{let b=globalThis.__nixBotIn;if(b)for(let k in b)tn.set(+k,b[k])})(),h.step(tn),tx(i,h)', 'bots: feed their inputs to each step']]);
-  fix(ST, [
-    ['!0===t.troll,t.engine??null])', '!0===t.troll,t.engine??null,t.nixBots??null])', 'bots: part of the prepared-match key'],
-    ['shoved:[],near:[],halves:new Map};', 'shoved:[],near:[],halves:new Map};globalThis.__nixGame=e;', 'bots: expose the game store']]);
+    const fix = (name, list) => {
+      let t = fs.readFileSync(path.join(SRCDIR, name), 'utf8');
+      for (const [re, repl, what] of list) {
+        const all = t.match(new RegExp(re.source, 'g')) || []; if (all.length !== 1) throw new Error(`bots patch "${what}": expected 1 match, found ${all.length}`);
+        t = t.replace(re, repl); console.log('patched:', what);
+      }
+      fs.writeFileSync(path.join(OUT, name), t);
+    };
+    const teamAlias = (/\(0,(\w+)\.teamByNumber\)\(\w+\.team\)/.exec(fs.readFileSync(path.join(SRCDIR, WK), 'utf8')) || [])[1];
+    if (!teamAlias) throw new Error('bots: the worker\'s roster alias (teamByNumber) was not found');
+    fix(WK, [
+      [TZ, (m, as, fn, a1, b1, a2, b2) => `${as || ''}function ${fn}(t,e){if(t.nixBots&&t.nixBots.length){let b=[];for(let x of t.nixBots)try{b.push({...x,team:(0,${teamAlias}.teamByNumber)(x.team)})}catch(z){}t={...t,nixBots:b}}return"wasm"===t.engine?(0,${a1}.${b1})(t,e):(0,${a2}.${b2})(t,e)}`, 'bots: resolve bot teams in the worker'],
+      [INPUT, (m, a, h) => `case"input":${a}=${h}.input,globalThis.__nixBotIn=${h}.nixBotIn||null,`, 'bots: take the bots\' inputs from the page'],
+      [STEP, (m, i, tn, n, h, tx) => `else ${i}.log&&${tn}.set(${i}.robot,${i}.log.step(${n})),(()=>{let b=globalThis.__nixBotIn;if(b)for(let k in b)${tn}.set(+k,b[k])})(),${h}.step(${tn}),${tx}(${i},${h})`, 'bots: feed their inputs to each step']]);
+    fix(ST, [
+      [KEY, (m, ice) => `!0===t.troll,t.engine??null${ice},t.nixBots??null])`, 'bots: part of the prepared-match key'],
+      [STORE, (m, v) => m + `globalThis.__nixGame=${v};`, 'bots: expose the game store']]);
   }
 }
 
@@ -144,6 +157,23 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
     if (t !== orig) { fs.writeFileSync(path.join(OUT, f), t); patched++; console.log('patched: bots in the engine factory (' + f + ')'); }
   }
   if (!patched) console.log('patched: bots in engine factory not found (skipped)');
+}
+
+// ---- bots: the game's own legal-start-pose rules ----
+// The game's starting-spot picker clamps a pose so the robot's bumper footprint (size and heading), the walls, the hub, the trench posts,
+// the bump and (through the trench-clearance check) the robot's height are respected. Expose that function so the bot picker can use the
+// very same rules: globalThis.__nixFit = { clamp(alliance, spec, pose), box(spec, headingDeg) }.
+{
+  const SHAPE = /(\w+)\.s\(\["(\w+)",0,(\w+),"(\w+)",0,function\((\w+),(\w+),(\w+)\)\{return (\w+)\(\6,\7,\(0,(\w+)\.u\)\(\7,\5,\6\)\)\},"(\w+)",0,(\w+),"(\w+)",0,(\w+),"(\w+)",0,/;
+  let fitChunk = null;
+  for (const f of FILES) { const src = fs.readFileSync(path.join(SRCDIR, f), 'utf8'); if (SHAPE.test(src) && src.includes('trenchCut')) { fitChunk = f; break; } }
+  if (!fitChunk) console.log('patched: skipping start-pose helpers (shape not found)');
+  else {
+    const file = fs.existsSync(path.join(OUT, fitChunk)) ? path.join(OUT, fitChunk) : path.join(SRCDIR, fitChunk);
+    let t = fs.readFileSync(file, 'utf8'); const m = SHAPE.exec(t);
+    t = t.replace(m[0], () => 'globalThis.__nixFit={clamp:' + m[11] + ',box:' + m[13] + '};' + m[0]);
+    fs.writeFileSync(path.join(OUT, fitChunk), t); console.log('patched: expose the start-pose clamp (' + fitChunk + ')');
+  }
 }
 
 // ---- graphics overhaul (docs/GRAPHICS-PLAN.md, phase 0/1) ----

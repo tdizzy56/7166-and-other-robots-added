@@ -57,8 +57,8 @@ const results = []; const check = (name, ok, detail) => { results.push({ name, o
     await ev('localStorage.setItem("nixBots",JSON.stringify({on:true,mine:[254],theirs:[1678,1323],pos:{},diff:{}}))');
     await ev('location.reload()'); await sleep(9000);
     await click('SINGLEPLAYER'); await sleep(2500);
-    await waitFor('document.querySelectorAll("#nix-bots-map .nbm").length===3', 12000);   // wait for the markers instead of guessing how long a slow browser needs
-    const markers = await ev('document.querySelectorAll("#nix-bots-map .nbm").length');
+    await waitFor('document.querySelectorAll("#nix-bots-map > g").length===3', 12000);   // wait for the markers instead of guessing how long a slow browser needs
+    const markers = await ev('document.querySelectorAll("#nix-bots-map > g").length');
     check('bots drawn on the setup map', markers === 3, markers + ' markers');
     await ev('localStorage.removeItem("nixBots")');
 

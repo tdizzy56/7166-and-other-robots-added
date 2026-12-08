@@ -17,7 +17,8 @@ A Next.js (Turbopack) app: about 560 modules in 60 chunks (React UI, a three.js 
 - Rules the engine and page enforce: unique ids, preload 0 to 8, every team must resolve through the game's own roster, and an upper bound near 250 robots (*low confidence*).
 - Catches for adding bots: the worker's input map covers only robot 0, the prepared-match key must include the extra robots, and the server checkpoint hash covers every robot's pose.
 - There is **no built-in AI driver** for non-player robots. Each team's "brain" is its robot code (inputs to actuator commands). Auto routines are match-wide (the same one runs for every robot), and any input above a small threshold cancels it, so bots should send neutral input during auto if the game's auto is wanted (*inferred*).
-- Our earlier note that the game "dropped the robots array" was wrong: it is built in JavaScript one layer below where our old patch hooked in.
+- Our earlier note that the game "dropped the robots array" was wrong: it is built in JavaScript one layer below where our old patch hooked in. Bots in singleplayer were rebuilt on this (tested: a 3 v 3 solo match runs six robots with legal, non-overlapping starts; up to 3 per alliance including you).
+- The game's own start-pose clamp (bumper footprint at the robot's heading, walls, hub, trench posts, bump, trench clearance for the robot's height) is reused by the bot position picker, so bots start where the game would allow a robot to start.
 
 ## Robot roster
 24 robot specs (23 allow-listed teams plus a variant), post-processed by a chain of passes (cover derivation, cosmetic skins). The picker uses the allow-list; lookup by team number uses the full list. Stock robots are normalised to one mass (61.235 kg). A spec holds mass and inertia, swerve drive, intake, superstructure (shooter, hood), climber, joints, parts, look and colours, and a brain kind. Our mods inject after the early passes, so they skip the first cover and skin steps.

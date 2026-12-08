@@ -27,6 +27,7 @@
     '.nb-reset{padding:6px 10px;border:1px solid #3a3a40;background:transparent;color:#8a8a90;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap}.nb-reset:hover{color:#f2f2f0;border-color:#8a8a90}.nb-reset[disabled]{opacity:.3;cursor:default}' +
     '#nix-bots-map{position:fixed;inset:0;z-index:2147482400;pointer-events:none;display:none;font:500 11px/1.2 ui-monospace,Consolas,monospace}' +
     '#nix-bots-map.show{display:block}' +
+    '#nix-bots-map g.drag rect{stroke:#fff}#nix-bots-map rect:hover{stroke-opacity:1}' +
     '.nbm{position:absolute;width:0;height:0;pointer-events:none}' +
     '.nbm .box{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(10,10,12,.55));box-sizing:border-box;transform-origin:50% 50%;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 5px rgba(0,0,0,.55)}' +
     '.nbm.auto .box{border-style:dashed;opacity:.85}' +
@@ -124,13 +125,21 @@
     };
   };
 
+  // The markers are drawn exactly like the game's own starting-spot marker: an outlined rectangle the size of the robot's bumper footprint
+  // (2 px stroke) with a filled triangle on its rear edge, rotated by -heading. Only the colour (the bot's alliance) and the team number differ.
+  var NS = 'http://www.w3.org/2000/svg';
+  var svgEl = function (tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
   var makeMarker = function (team) {
-    var root = el('div', 'nbm'), box = el('div', 'box'), front = el('div', 'front'), tag = el('div', 'tag', String(team)), tip = el('div', 'tip', '');
-    box.appendChild(front); root.appendChild(box); root.appendChild(tag); root.appendChild(tip);
-    var mk = { el: root, tag: tag, box: box, tip: tip, p: null };
-    box.addEventListener('pointerdown', function (e) { if (e.target === front) return; startDrag(e, team, 'move', mk); });
-    front.addEventListener('pointerdown', function (e) { startDrag(e, team, 'rotate', mk); });
-    box.addEventListener('dblclick', function (e) {
+    var g = svgEl('g', {}), body = svgEl('g', {}), title = svgEl('title', {});
+    var rect = svgEl('rect', { 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke', style: 'pointer-events:all;cursor:grab;touch-action:none' });
+    var tri = svgEl('polygon', { style: 'pointer-events:all;cursor:alias;touch-action:none' });
+    var txt = svgEl('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'ui-monospace,Consolas,monospace', 'font-weight': 800, fill: '#fff', style: 'pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:3px;stroke-linejoin:round' });
+    rect.appendChild(title); body.appendChild(rect); body.appendChild(tri); g.appendChild(body); g.appendChild(txt);
+    var mk = { el: g, body: body, rect: rect, tri: tri, txt: txt, title: title, p: null, alliance: 'blue' };
+    rect.addEventListener('pointerdown', function (e) { startDrag(e, team, 'move', mk); });
+    tri.addEventListener('pointerdown', function (e) { startDrag(e, team, 'rotate', mk); });
+    rect.addEventListener('dblclick', function (e) {
       e.preventDefault(); e.stopPropagation();
       var k = B.cfg(); if (k.pos) delete k.pos[team]; B.save(); refresh();
     });
@@ -138,22 +147,22 @@
   };
 
   var placeMarker = function (mk, team, p, custom, info, alliance) {
-    mk.p = p;
-    mk.el.style.left = (info.field.x + p.fx / B.F * info.field.w) + 'px';
-    mk.el.style.top = (info.field.y + p.fy / B.Y * info.field.h) + 'px';
-    mk.el.style.setProperty('--c', COLOR[alliance] || '#facc15');
-    mk.el.classList.toggle('auto', !custom);
-    mk.tag.textContent = String(team);
-    mk.el.style.setProperty('--s', Math.max(18, 0.88 / B.F * info.field.w) + 'px');   // the robot's footprint at the map's scale, like the game's own marker
-    mk.box.style.transform = 'rotate(' + (-p.headingDeg) + 'deg)';
-    mk.tip.textContent = 'x ' + p.fx.toFixed(2) + '  y ' + p.fy.toFixed(2) + '  ' + Math.round(p.headingDeg) + '°';
+    mk.p = p; mk.alliance = alliance;
+    var k = info.field.w / B.F, f = B.footprint(team), L = f.l * k, W = f.w * k, col = COLOR[alliance] || '#facc15';
+    mk.el.setAttribute('transform', 'translate(' + (info.field.x + p.fx * k) + ' ' + (info.field.y + p.fy * k) + ')');
+    mk.body.setAttribute('transform', 'rotate(' + (-p.headingDeg) + ')');
+    mk.rect.setAttribute('x', -L / 2); mk.rect.setAttribute('y', -W / 2); mk.rect.setAttribute('width', L); mk.rect.setAttribute('height', W);
+    mk.rect.setAttribute('stroke', col); mk.rect.setAttribute('fill', col); mk.rect.setAttribute('fill-opacity', custom ? 0.22 : 0.12); mk.rect.setAttribute('stroke-opacity', custom ? 1 : 0.8);
+    mk.tri.setAttribute('points', (-L / 2) + ',' + (-W / 4) + ' ' + (-L / 2) + ',' + (W / 4) + ' ' + (-L / 2 - 0.3778 * L) + ',0'); mk.tri.setAttribute('fill', col);
+    mk.txt.setAttribute('font-size', Math.max(9, Math.min(13, W * 0.34))); mk.txt.textContent = String(team);
+    mk.title.textContent = team + ' (' + alliance + ')  x ' + p.fx.toFixed(2) + '  y ' + p.fy.toFixed(2) + '  ' + Math.round(p.headingDeg) + '°';
   };
 
   var renderMap = function (force) {
     try {
       var c = B.cfg(), n = c.mine.length + c.theirs.length, info = mapInfo();
       if (!info || !n) { if (map) map.classList.remove('show'); mapSig = ''; return; }
-      if (!map) { map = el('div'); map.id = 'nix-bots-map'; document.documentElement.appendChild(map); }
+      if (!map) { map = svgEl('svg', { width: '100%', height: '100%' }); map.id = 'nix-bots-map'; document.documentElement.appendChild(map); }
       map.classList.add('show'); mapField = info.field;
       var frame = B.toFrame(info.player, info.alliance);
       var list = B.starts(info.alliance, frame);
@@ -176,7 +185,7 @@
     var field = mapField, p = mk.p; if (!field || !p) return;
     var center = { x: field.x + p.fx / B.F * field.w, y: field.y + p.fy / B.Y * field.h };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
-    drag = { team: team, mode: mode, mk: mk, field: field, id: e.pointerId };
+    var pi = mapInfo(); drag = { team: team, mode: mode, mk: mk, field: field, id: e.pointerId, player: pi && pi.player };
     mk.el.classList.add('drag');
     var move = function (ev) {
       if (!drag || ev.pointerId !== drag.id) return;
@@ -187,7 +196,10 @@
       } else {
         cur.headingDeg = normDeg(-Math.atan2(ev.clientY - center.y, ev.clientX - center.x) * 180 / Math.PI);
       }
-      k.pos[team] = { fx: cur.fx, fy: cur.fy, headingDeg: cur.headingDeg };
+      var others = []; if (drag.player) others.push({ team: null, fx: drag.player.fx, fy: drag.player.fy, headingDeg: drag.player.headingDeg });
+      Object.keys(mapMarkers).forEach(function (t) { var m = mapMarkers[t]; if (+t !== team && m.p) others.push({ team: +t, fx: m.p.fx, fy: m.p.fy, headingDeg: m.p.headingDeg }); });
+      var q = B.fit(team, mk.alliance, { fx: cur.fx, fy: cur.fy, headingDeg: cur.headingDeg }, others);   // the game's own start rules, robot size and height included, and no overlap with other robots
+      k.pos[team] = { fx: q.fx, fy: q.fy, headingDeg: q.headingDeg };
       B.save(); renderMap(true);
     };
     var up = function (ev) {

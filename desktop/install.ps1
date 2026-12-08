@@ -36,7 +36,7 @@ function Get-Latest {
     $rels = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers @{ 'User-Agent' = 'frs-mods-installer' }
     $best = $null
     foreach ($r in $rels) {
-        if ($r.tag_name -match '^desktop-v(\d+)\.(\d+)\.(\d+)$') {
+        if ($r.tag_name -match '^(?:desktop-)?v(\d+)\.(\d+)\.(\d+)$') {
             $v = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
             $asset = $r.assets | Where-Object { $_.name -like 'frs-mods-desktop-windows-*.zip' } | Select-Object -First 1
             if ($asset -and (-not $best -or $v -gt $best.Version)) { $best = [pscustomobject]@{ Version = $v; Url = $asset.browser_download_url; Size = $asset.size } }

@@ -19,6 +19,19 @@ A browser extension for [FRC REBUILT](https://rebuilt.frsim.com/) that adds thre
 
 > **Not affiliated with FIRST or FRS.** Do not submit scores with a modded robot or with bots on — the extension's result guard is there to make sure you can't.
 
+## Download
+
+Every release carries every platform. Get it from the [latest release](https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest):
+
+| Platform | File | Notes |
+|---|---|---|
+| Edge, Chrome, Brave | `nix-extension.zip` | unzip somewhere permanent, then load it unpacked |
+| Windows | `frs-mods-desktop-windows-*.zip` or `install.ps1` | the app has offline play, Discord Rich Presence and an update notice; the exe is not code-signed yet |
+| Linux, macOS | `frs-mods-desktop-linux-*.tar.gz`, `frs-mods-desktop-macos-*.tar.gz` | no offline mode yet; not tested on real hardware |
+| Android | `frs-mods-android-*.apk` | signed, with offline play |
+
+Developing or fixing a game update: see [docs/DEV-TOOLS.md](docs/DEV-TOOLS.md).
+
 ## What's inside
 
 ### Three robots, built from the teams' own CAD
