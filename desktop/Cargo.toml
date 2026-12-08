@@ -1,6 +1,6 @@
 [package]
 name = "frs-mods"
-version = "1.0.1"
+version = "1.0.0"
 description = "FRS Mods desktop: the FRC REBUILT simulator in its own window, with the mods built in"
 edition = "2021"
 rust-version = "1.77"
