@@ -46,7 +46,8 @@
   const CH = (n) => 'polygon(0 0,calc(100% - ' + n + 'px) 0,100% ' + n + 'px,100% 100%,' + n + 'px 100%,0 calc(100% - ' + n + 'px))';   // chamfered corners, the brand shape
   const BAR_H = 34, BTN_W = 50;
   let lastSent = '';
-  const get = k => localStorage.getItem(k) === '1', set = (k, v) => localStorage.setItem(k, v ? '1' : '0');
+  // Rich Presence and the Spectate button are ON by default while Discord is running (the app sets window.__nixDiscord); a choice made in the panel is remembered and wins
+  const get = k => { const v = localStorage.getItem(k); return v === null ? !!window.__nixDiscord : v === '1'; }, set = (k, v) => localStorage.setItem(k, v ? '1' : '0');
 
   // ---- Discord Rich Presence (off by default). Sends only coarse facts; the page never talks to Discord itself ----
   // the 4-character room code of the multiplayer match you are in: from the address (?room=CODE) or from a "room/code" label on the page
@@ -106,7 +107,7 @@
       panel.appendChild(toggleRow('Show my status', 'Shows only "In the menus", "In a match" or "In a multiplayer match" and "Mods on". Never names.', 'nixRpc', () => { lastSent = ''; if (!get('nixRpc')) cmd('presence-off'); else push(); }));
       const sp = toggleRow('Spectate button', 'Adds a button to your status that links to your multiplayer room, so friends can join. Only while you are in one.', 'nixRpcSpec', () => { lastSent = ''; push(); });
       sp.setAttribute('data-sp', ''); panel.appendChild(sp);
-      const foot = document.createElement('div'); foot.style.cssText = 'padding:10px 0 12px;border-top:1px solid #2a2a2e;font:11px/1.5 ' + SANS + ';color:#5e5e5a'; foot.textContent = 'Both are off until you turn them on. Discord must be running.'; panel.appendChild(foot);
+      const foot = document.createElement('div'); foot.style.cssText = 'padding:10px 0 12px;border-top:1px solid #2a2a2e;font:11px/1.5 ' + SANS + ';color:#5e5e5a'; foot.textContent = 'On by default while Discord is running (' + (window.__nixDiscord ? 'Discord found' : 'Discord not found') + '). Turn either off here and it stays off.'; panel.appendChild(foot);
       document.documentElement.appendChild(panel); panelOpen = true; gear.style.background = 'rgba(250,204,21,.22)'; gear.style.color = '#facc15'; refresh();
     };
     const closePanel = () => { if (panel) panel.remove(); panel = null; panelOpen = false; gear.style.background = 'rgba(0,0,0,.3)'; gear.style.color = '#fff'; };

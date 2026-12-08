@@ -38,6 +38,21 @@ fn presence(url: &tauri::Url) {
     if let Some(c) = g.as_mut() { if { let mut a = activity::Activity::new().details(&d).state(&s); if !u.is_empty() { a = a.buttons(vec![activity::Button::new("Spectate", &u)]); } c.set_activity(a) }.is_err() { *g = None; } }
 }
 
+// Is Discord running? Its local IPC endpoint exists while it is (a named pipe on Windows, a socket file elsewhere). Nothing is connected to here.
+#[cfg(desktop)]
+fn discord_running() -> bool {
+    (0..10).any(|i| {
+        #[cfg(windows)]
+        { std::path::Path::new(&format!(r"\\.\pipe\discord-ipc-{}", i)).exists() }
+        #[cfg(not(windows))]
+        {
+            let mut dirs: Vec<String> = vec!["/tmp".into()];
+            for k in ["XDG_RUNTIME_DIR", "TMPDIR"] { if let Ok(d) = std::env::var(k) { dirs.push(d.clone()); if k == "XDG_RUNTIME_DIR" { dirs.push(format!("{}/app/com.discordapp.Discord", d)); dirs.push(format!("{}/snap.discord", d)); } } }
+            dirs.iter().any(|d| std::path::Path::new(&format!("{}/discord-ipc-{}", d.trim_end_matches('/'), i)).exists())
+        }
+    })
+}
+
 // Update check (Windows): looks for a newer desktop release on GitHub, tells the page's bar, and opens the release page on click. Nothing is installed by itself.
 #[cfg(windows)]
 fn check_update(w: tauri::WebviewWindow) {
@@ -77,6 +92,9 @@ pub fn run() {
             };
             #[allow(unused_variables)]
             let w = b.build()?;
+            // tell the page whether Discord is running (it turns Rich Presence on by default only then); repeated because a page load clears it
+            #[cfg(desktop)]
+            { let w2 = w.clone(); std::thread::spawn(move || loop { let _ = w2.eval(&format!("window.__nixDiscord={}", discord_running())); std::thread::sleep(std::time::Duration::from_secs(2)); }); }
             #[cfg(windows)]
             { check_update(w.clone()); offline::setup(&w); let _ = w.navigate(SITE.parse().unwrap()); }
             Ok(())
