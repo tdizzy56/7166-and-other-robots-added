@@ -128,7 +128,7 @@
   }
   window.__nixLbOpen = openBoard;
 
-  // ---- the BOARD button on the singleplayer setup screen (a clone of RULES, left of BOTS) ----
+  // ---- the BOARD button on the singleplayer setup screen (a clone of RULES, left of BOTS, both between the game's BACK and RULES) ----
   var find = function (re) { var b = [].slice.call(document.querySelectorAll('button')); for (var i = 0; i < b.length; i++) if (re.test((b[i].innerText || '').trim()) && b[i].offsetParent) return b[i]; return null; };
   setInterval(function () {
     try {
@@ -137,7 +137,8 @@
       if (!setup || off()) { if (btn) btn.style.display = 'none'; return; }
       if (!btn || !btn.isConnected) { btn = rules.cloneNode(true); btn.id = 'nix-lb-btn'; btn.removeAttribute('disabled'); btn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openBoard(); }; document.documentElement.appendChild(btn); }
       var lab = btn.querySelector('span') || btn; if ((lab.textContent || '').trim() !== 'BOARD') lab.textContent = 'BOARD';
-      var r = rules.getBoundingClientRect(); btn.style.cssText = 'position:fixed;z-index:2147482000;display:block;left:' + Math.round(r.left - 2 * (r.width + 8)) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;margin:0';
+      var r = rules.getBoundingClientRect(), sl = window.__nixBarSlot ? window.__nixBarSlot(rules, 0, 2, find) : { left: Math.round(r.left - 2 * (r.width + 8)), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };   // left of BOTS (tools/ext-bots-ui.js)
+      btn.style.cssText = 'position:fixed;z-index:2147482000;display:block;left:' + sl.left + 'px;top:' + sl.top + 'px;width:' + sl.width + 'px;height:' + sl.height + 'px;margin:0';
     } catch (e) { }
   }, 400);
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel && panel.classList.contains('open')) { panel.classList.remove('open'); e.stopPropagation(); } }, true);

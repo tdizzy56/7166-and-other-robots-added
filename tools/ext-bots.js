@@ -16,7 +16,7 @@
     c = c || {}; var pos = {}, diff = {};
     if (c.pos) for (var k in c.pos) { var p = c.pos[k]; if (p && num(p.fx) && num(p.fy) && num(p.headingDeg)) pos[k] = { fx: p.fx, fy: p.fy, headingDeg: p.headingDeg }; }
     if (c.diff) for (var d in c.diff) if (DIFFS[c.diff[d]]) diff[d] = c.diff[d];
-    return { on: !!c.on, mine: Array.isArray(c.mine) ? c.mine.slice() : [], theirs: Array.isArray(c.theirs) ? c.theirs.slice() : [], pos: pos, diff: diff };
+    return { on: !!c.on, mine: Array.isArray(c.mine) ? c.mine.slice(0, 2) : [], theirs: Array.isArray(c.theirs) ? c.theirs.slice(0, 3) : [], pos: pos, diff: diff };
   };
   var load = function () { try { return norm(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return norm(null); } };
   var cfg = load();
@@ -30,15 +30,69 @@
   var toFrame = function (p, alliance) { return alliance === 'blue' ? { fx: p.fx, fy: p.fy, headingDeg: p.headingDeg } : { fx: F - p.fx, fy: Y - p.fy, headingDeg: p.headingDeg + 180 }; };
   var toCanon = function (p, alliance) { return toFrame(p, alliance); };
 
+  // ---- legal, collision-free start poses ----
+  // Poses here are CANONICAL (blue side on the left, like the setup map). fit() runs the game's own start-pose clamp (window.__nixFit, exposed by
+  // tools/mod-build.js: bumper footprint at the robot's heading, walls, hub, trench posts, bump, and the trench-clearance/height check for that
+  // robot's spec) and then pushes the robot out of every other robot's footprint (oriented-rectangle test), so no robot starts inside another.
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var specOf = function (team) { var r = window.__nixRoster; if (!r || team == null) return null; for (var i = 0; i < r.length; i++) if (r[i] && r[i].number === team) return r[i]; return null; };
+  var footprint = function (team) { var s = specOf(team), b = s && s.bumper; return { l: b && num(b.length) ? b.length : 0.95, w: b && num(b.width) ? b.width : 0.95 }; };
+  var obb = function (team, p) {
+    var f = footprint(team), a = p.headingDeg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hl = f.l / 2, hw = f.w / 2;
+    return { cx: p.fx, cy: p.fy, ux: c, uy: s, vx: -s, vy: c, hl: hl, hw: hw };
+  };
+  var proj = function (b, ax, ay) {   // projection interval of a box on an axis
+    var r = b.hl * Math.abs(b.ux * ax + b.uy * ay) + b.hw * Math.abs(b.vx * ax + b.vy * ay), c = b.cx * ax + b.cy * ay; return [c - r, c + r];
+  };
+  var sat = function (a, b, margin) {   // minimum translation that moves box a out of box b, or null when they do not overlap
+    var axes = [[a.ux, a.uy], [a.vx, a.vy], [b.ux, b.uy], [b.vx, b.vy]], best = Infinity, mx = 0, my = 0;
+    for (var i = 0; i < 4; i++) {
+      var ax = axes[i][0], ay = axes[i][1], pa = proj(a, ax, ay), pb = proj(b, ax, ay), ov = Math.min(pa[1], pb[1]) - Math.max(pa[0], pb[0]) + margin;
+      if (ov <= 0) return null;
+      if (ov < best) { best = ov; var dir = (a.cx - b.cx) * ax + (a.cy - b.cy) * ay >= 0 ? 1 : -1; mx = ax * dir * ov; my = ay * dir * ov; }
+    }
+    return { x: mx, y: my };
+  };
+  var MARGIN = 0.04;
+  var hits = function (team, p, others) { var a = obb(team, p); for (var i = 0; i < others.length; i++) { var m = sat(a, obb(others[i].team, others[i]), MARGIN); if (m) return m; } return null; };
+  var rules = function (team, alliance, p) {   // the game's own clamp (field pose in, field pose out)
+    var g = window.__nixFit, sp = specOf(team);
+    if (!g || !sp) return { fx: clamp(p.fx, 0.5, F - 0.5), fy: clamp(p.fy, 0.5, Y - 0.5), headingDeg: p.headingDeg };
+    try { var r = g.clamp(alliance, sp, p); return { fx: r.fx, fy: r.fy, headingDeg: r.headingDeg }; }   // takes and returns field (canonical) poses and mirrors red internally
+    catch (e) { return p; }
+  };
+  var legal = function (team, alliance, p, others) { var q = rules(team, alliance, p); return Math.abs(q.fx - p.fx) < 0.005 && Math.abs(q.fy - p.fy) < 0.005 && !hits(team, q, others); };
+  // `others` are {team, fx, fy, headingDeg} (canonical) of every robot already on the field, the player included
+  var fit = function (team, alliance, p0, others) {
+    var p = { fx: p0.fx, fy: p0.fy, headingDeg: p0.headingDeg }, i, m;
+    for (i = 0; i < 16; i++) {
+      p = rules(team, alliance, p); m = hits(team, p, others);
+      if (!m) return p;
+      p = { fx: p.fx + m.x * 1.02, fy: p.fy + m.y * 1.02, headingDeg: p.headingDeg };
+    }
+    // pushing back and forth between a wall and a robot: search outward from the wanted spot for the nearest legal one
+    var want = rules(team, alliance, p0);
+    for (var d = 0.1; d <= 4; d += 0.1) for (var k = 0; k < 8; k++) {
+      var a = k * Math.PI / 4, q = { fx: want.fx + Math.cos(a) * d, fy: want.fy + Math.sin(a) * d, headingDeg: want.headingDeg };
+      if (legal(team, alliance, q, others)) return q;
+    }
+    return rules(team, alliance, p);
+  };
+
   // where the bots start: a custom spot when one is set, otherwise the same-alliance ones beside you (alternating sides)
-  // and the opposing ones on the mirrored side of the field
+  // and the opposing ones on the mirrored side of the field. Every automatic spot is made legal and free of other robots.
   var starts = function (alliance, start) {
-    var s = start || { fx: 1.5, fy: Y / 2, headingDeg: alliance === 'blue' ? 0 : 180 }, out = [], used = [s.fy];
+    var s = start || { fx: 1.5, fy: Y / 2, headingDeg: alliance === 'blue' ? 0 : 180 }, used = [s.fy], other = alliance === 'blue' ? 'red' : 'blue';
     var spot = function (base, k) { var step = 1.7, sgn = k % 2 ? -1 : 1, y = base + sgn * step * Math.ceil((k + 1) / 2); y = Math.max(0.95, Math.min(Y - 0.95, y)); while (used.some(function (u) { return Math.abs(u - y) < 1.2; })) y = y > Y / 2 ? y - 1.3 : y + 1.3; used.push(y); return y; };
-    cfg.mine.forEach(function (team, k) { var p = custom(team); out.push({ team: team, alliance: alliance, start: p ? toFrame(p, alliance) : { fx: s.fx, fy: spot(s.fy, k), headingDeg: s.headingDeg } }); });
-    var other = alliance === 'blue' ? 'red' : 'blue', mf = F - s.fx, mh = ((s.headingDeg + 180 + 540) % 360) - 180; used = [];
-    cfg.theirs.forEach(function (team, k) { var p = custom(team); out.push({ team: team, alliance: other, start: p ? toFrame(p, alliance) : { fx: mf, fy: spot(Y - s.fy, k), headingDeg: mh } }); });
-    return out;
+    var pc = toCanon(s, alliance), placed = [{ team: null, fx: pc.fx, fy: pc.fy, headingDeg: pc.headingDeg }];
+    var want = [];   // {team, alliance, canonical wanted pose, custom}
+    cfg.mine.forEach(function (team, k) { var c = custom(team); want.push({ team: team, alliance: alliance, c: !!c, p: c || toCanon({ fx: s.fx, fy: spot(s.fy, k), headingDeg: s.headingDeg }, alliance) }); });
+    var mf = F - s.fx, mh = ((s.headingDeg + 180 + 540) % 360) - 180; used = [];
+    cfg.theirs.forEach(function (team, k) { var c = custom(team); want.push({ team: team, alliance: other, c: !!c, p: c || toCanon({ fx: mf, fy: spot(Y - s.fy, k), headingDeg: mh }, alliance) }); });
+    var res = {};
+    want.forEach(function (w) { if (w.c) { res[w.team] = w.p; placed.push({ team: w.team, fx: w.p.fx, fy: w.p.fy, headingDeg: w.p.headingDeg }); } });   // spots you placed are taken as they are (the picker already made them legal)
+    want.forEach(function (w) { if (!w.c) { var q = fit(w.team, w.alliance, w.p, placed); res[w.team] = q; placed.push({ team: w.team, fx: q.fx, fy: q.fy, headingDeg: q.headingDeg }); } });
+    return want.map(function (w) { return { team: w.team, alliance: w.alliance, start: toFrame(res[w.team], alliance) }; });
   };
 
   var inputs = null;           // {robotId: input} for the bots, refreshed every frame
@@ -71,7 +125,7 @@
 
   window.__nixBots = {
     cfg: function () { return cfg; }, set: function (c) { cfg = norm(c); save(); }, save: save, count: count,
-    setDriver: function (d) { driver = d; }, starts: starts, toFrame: toFrame, toCanon: toCanon, F: F, Y: Y,
+    setDriver: function (d) { driver = d; }, starts: starts, fit: fit, footprint: footprint, specOf: specOf, toFrame: toFrame, toCanon: toCanon, F: F, Y: Y,
     difficulty: difficulty, DIFFS: DIFFS, inputs: function () { return inputs; }
   };
 })();

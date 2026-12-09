@@ -1,8 +1,38 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '0.8.5',
+    version: '1.0.0',
     entries: [
+      { v: '1.0.0', t: 'FRS Mods 1.0: one release for every platform', items: [
+        'One release now carries everything: the browser extension, the Windows, Linux and macOS desktop app, and the Android app',
+        'Fixed: bots in singleplayer work again after the latest game update (up to 3 per alliance, you included)',
+        'New bot position picker: markers look like the game\'s own, and a bot can only be placed where the game allows a robot to start (robot size, heading, walls, hub, trench height) and never inside another robot',
+        'Patches now find their place in the game by shape, so most game updates no longer break them',
+        'Desktop app: settings gear next to minimize opens the Rich Presence panel; taller window bar; Rich Presence now actually sends',
+        'Restyled status pill that stays under the game\'s intro animation',
+        'New development tools (node tools/dev.js): build diffing, offline patch check and a one-command update check, see docs/DEV-TOOLS.md'
+      ] },
+      { v: '0.8.8', t: 'Works with the latest game update, sturdier loader', items: [
+        'Fixed: the 29 Nov game update stopped the mods from loading; patches now match the new build',
+        'Each feature is compile-checked on its own: if one cannot be applied it is switched off and the rest keep working',
+        'A feature that fails is never left half applied, and the status pill names it',
+        'Crash-loop breaker: after three failed loads in ten minutes the mods pause and the game runs unmodified',
+        'New loader test (node tools/test-hook.js)'
+      ] },
+      { v: '0.8.7', t: 'Native scouting, clearer status, site', items: [
+        'Scouting panel rebuilt in the game own style: finds your FRSim username automatically, shows best robots, partners and matchups',
+        'Graphics overhaul controls now live in Settings > Display',
+        'Status pill shows which feature failed (graphics or bots) instead of one generic error; a game update takes priority over a mod error',
+        'Fixed a React hydration warning caused by the status mark',
+        'New website: frsmods.team10989.org',
+        'Built-in smoke test (node tools/smoke.js) for checking every feature after a game update'
+      ] },
+      { v: '0.8.6', t: 'Scouting, bots on the map, sturdier patching', items: [
+        'Multiplayer menu: new SCOUTING button opens First Pick (firstpicks.github.io) inside the game',
+        'Bots on the singleplayer starting-spot map are drawn as robot footprints with a heading arrow, like your own robot',
+        'Patches survive more game updates: renamed minified names are matched by shape, and the worker files are tracked',
+        'Robot sounds are parked outside the build'
+      ] },
       { v: '0.8.5', t: 'Bot start positions, rotation and difficulty', items: [
         'Drag each bot on the starting-spot map to place it anywhere on the field',
         'Drag a bot\'s dot to set its facing; double-click a bot to reset it',

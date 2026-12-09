@@ -1,6 +1,6 @@
 > ## Download: Grapefruit (7166) + the 2026 FIM State Championship field winners
 >
-> **[⬇ Download the extension (zip)](https://github.com/tdizzy56/7166-and-other-robots-added/raw/master/download/frs-mods-fim-field-winners.zip)**  ·  16 MB  ·  [download folder](download/)
+> **[⬇ Download the extension (zip)](https://github.com/tdizzy56/7166-and-other-robots-added/raw/master/download/frs-mods-fim-field-winners.zip)**  ·  23 MB  ·  [download folder](download/)
 >
 > This copy of the mod adds team **7166 Red Thunder Robotics' Grapefruit** (from its CAD), the **10 other FIM State Championship field winners** (27, 2337, 2586, 2767, 3538, 3668, 4327, 6090, 7197, 8280; 2767 from its CAD, the rest built from their photos).
 >
@@ -12,6 +12,8 @@
 >
 > **Mod leaderboard:** finish a full singleplayer match and a card at the bottom left asks for your name to post the run to the FRS Mods leaderboard, which only people with this mod see. It ranks by margin (your score minus the opponent's, like the game's boards). **BOARD** on the setup screen shows each player's best run with each robot. The game's own leaderboard stays blocked while a mod robot is in use.
 >
+> **Version 1.0.0** works with the December game update (build `ccbb4c16`) and brings the original author's rebuilt AI bots. **BOTS** and **BOARD** now sit between the game's new **BACK** button and **RULES**. If you have an older copy loaded, remove it, extract the new zip and load that folder.
+>
 > When the game updates and the pill turns red, this copy needs a rebuild (it does not take the original author's automatic fixes).
 
 <div align="center">
@@ -20,16 +22,33 @@
   <p><b>Custom robots, AI opponents and an optional golden-hour look<br>for the FRC REBUILT simulator.</b></p>
   <p>
     <a href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest"><img src="https://img.shields.io/github/v/release/vrobot-2/nix-10989-rebuilt-sim?style=for-the-badge&label=download&color=facc15" alt="Latest release"></a>
+    <a href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases"><img src="https://img.shields.io/github/downloads/vrobot-2/nix-10989-rebuilt-sim/total?style=for-the-badge&label=downloads&color=0c0c0d&labelColor=facc15" alt="Total downloads"></a>
     <a href="https://rebuilt.frsim.com/"><img src="https://img.shields.io/badge/play-rebuilt.frsim.com-2563eb?style=for-the-badge" alt="FRC REBUILT sim"></a>
+    <a href="https://frsmods.team10989.org"><img src="https://img.shields.io/badge/website-frsmods.team10989.org-0c0c0d?style=for-the-badge&labelColor=facc15&color=0c0c0d" alt="FRS Mods website"></a>
   </p>
   <p>
     <img src="docs/screenshots/hero-match.webp" width="100%" alt="A REBUILT match with the mods loaded">
   </p>
 </div>
 
+> **[FRS Mods website](https://frsmods.team10989.org)** — screenshots, install steps and the full changelog in one page.
+
 A browser extension for [FRC REBUILT](https://rebuilt.frsim.com/) that adds three CAD-accurate robots, single-player AI bots, and a cinematic graphics mode. It is a fan project, built for practice and fun.
 
 > **Not affiliated with FIRST or FRS.** Do not submit scores with a modded robot or with bots on — the extension's result guard is there to make sure you can't.
+
+## Download
+
+Every release carries every platform. Get it from the [latest release](https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest):
+
+| Platform | File | Notes |
+|---|---|---|
+| Edge, Chrome, Brave | `nix-extension.zip` | unzip somewhere permanent, then load it unpacked |
+| Windows | `frs-mods-desktop-windows-*.zip` or `install.ps1` | the app has offline play, Discord Rich Presence and an update notice; the exe is not code-signed yet |
+| Linux, macOS | `frs-mods-desktop-linux-*.tar.gz`, `frs-mods-desktop-macos-*.tar.gz` | no offline mode yet; not tested on real hardware |
+| Android | `frs-mods-android-*.apk` | signed, with offline play |
+
+Developing or fixing a game update: see [docs/DEV-TOOLS.md](docs/DEV-TOOLS.md).
 
 ## What's inside
 
@@ -65,6 +84,12 @@ Graphics is **off by default** and changes only rendering (physics, replays and 
   <img src="docs/screenshots/gfx-compare.webp" width="100%" alt="Vanilla, Golden hour and Daylight compared">
 </p>
 
+### Scouting inside the game
+
+A **SCOUTING** button on the multiplayer menu opens [First Pick](https://firstpicks.github.io/) data in the game's own style: top drivers, best robots, best partners and matchups, looked up automatically for your FRSim username. Data and rankings are First Pick's, used with their OK.
+
+<p align="center"><img src="docs/img/scouting.png" width="80%" alt="Scouting panel"></p>
+
 ### Vanilla whenever you want
 
 "Mods on" off leaves the game byte-for-byte unmodified. The result guard blocks leaderboard writes once a modded robot is in use, and all game edits are applied in memory at load time — the real site is never changed.
@@ -83,6 +108,10 @@ Graphics is **off by default** and changes only rendering (physics, replays and 
   <img src="docs/screenshots/mod-menu.webp" width="420" alt="The mod menu">
 </p>
 
+## Site
+
+A one-page overview lives in [docs/index.html](docs/index.html) (served by GitHub Pages if enabled: Settings → Pages → `/docs`).
+
 ## Install
 
 1. Download **`nix-extension.zip`** from the [latest release](https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest) and unzip it somewhere permanent.
@@ -98,7 +127,7 @@ Needs Node 22. There are no npm packages.
 
 ```powershell
 node tools/build-all.js                  # local extension -> mods/extension (load unpacked)
-node tools/build-all.js --release 0.8.4  # also writes dist/patches.json and packs .zip / .crx
+node tools/build-all.js --release 0.8.4  # also writes dist/patches.json and packs the .zip
 ```
 
 To run the simulator against a local copy of the game files instead of the live site:

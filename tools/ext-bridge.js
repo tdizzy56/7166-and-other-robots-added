@@ -35,9 +35,10 @@
 
 // ---- published patch rules and release check (GitHub, at most every 30 minutes) ----
 // The rules (dist/patches.json in the repo) are used on the next page load when they were built for this extension version;
-// a newer release (new robots, a game rewrite) is shown on the status pill as "update available".
+// a newer release (new robots, a game rewrite) is shown on the status pill as "update available". This copy (7166 + the FIM field winners) checks
+// its own repo, so the pill never offers the original author's release, which does not have these robots.
 (function () {
-  var REPO = 'vrobot-2/nix-10989-rebuilt-sim', RAW = 'https://raw.githubusercontent.com/' + REPO + '/master/dist/patches.json', API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+  var REPO = 'tdizzy56/7166-and-other-robots-added', RAW = 'https://raw.githubusercontent.com/' + REPO + '/master/dist/patches.json', API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var ver = chrome.runtime.getManifest().version;
   var cmp = function (a, b) { a = String(a).replace(/^v/, '').split('.').map(Number); b = String(b).replace(/^v/, '').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
   var put = function (name, v) { try { var h = document.documentElement; if (v == null) h.removeAttribute(name); else if (h.getAttribute(name) !== v) h.setAttribute(name, v); } catch (e) { } };

@@ -85,6 +85,13 @@
       if (S.rules) lines.push('rules: ' + S.rules);
       let up = null; try { up = JSON.parse(document.documentElement.getAttribute('data-nix-update') || 'null'); } catch (e) { }
       if (up && up.tag) lines.push('UPDATE ' + up.tag + ' available: ' + up.url);
+      // a chunk that only carries an optional feature (graphics, bots) failing does not take the robots down: say what is off
+      const OPT = { graphics: 'Graphics', bots: 'Bots' };
+      if (badC.length && !badM.length && !errs.length && S.feat && badC.every(e => { const f = S.feat[e[0]]; return f && f.length && f.every(x => OPT[x]); })) {
+        const off = []; badC.forEach(e => S.feat[e[0]].forEach(x => { if (off.indexOf(OPT[x]) < 0) off.push(OPT[x]); }));
+        const t = off.join(' and ') + ' off: the game changed' + (up && up.tag ? ', update ' + up.tag + ' available' : '') + ' (robots still work)';
+        return { k: 'warn', t: t, d: lines };
+      }
       if (badC.length || badM.length || errs.length) {
         const changed = badC.length && /changed/.test(String(badC[0][1]));
         // the game moved on and a newer mod release exists: that release is the fix, so lead with it
@@ -100,11 +107,11 @@
       if (el) { if (!el.isConnected && document.documentElement) document.documentElement.appendChild(el); if (rb && !rb.isConnected && document.documentElement) document.documentElement.appendChild(rb); return; }                  // React re-renders can drop foreign nodes: put it back
       if (!document.documentElement) return;
       try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var fs_ = document.createElement('style'); fs_.id = 'nix-mods-font'; fs_.textContent = '@font-face{font-family:"NixArchivo";src:url(chrome-extension://' + xid + '/fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(fs_); } } catch (e) { }
-      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147483647;font:600 11px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.01em;padding:5px 11px;border-radius:999px;border:1px solid;cursor:pointer;white-space:nowrap;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      el = document.createElement('div'); el.id = 'nix-mods-badge'; el.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 10.5px/1 NixArchivo,system-ui,Segoe UI,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 15px 7px 14px;border-radius:0;border:1px solid;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));cursor:pointer;white-space:nowrap;user-select:none';
       el.addEventListener('click', () => { open = !open; render(); });
       document.documentElement.appendChild(el);
       rb = document.createElement('div'); rb.id = 'nix-mods-retry'; rb.textContent = '↻'; rb.title = 'Retry the mods (reloads the page)';
-      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147483647;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      rb.style.cssText = 'position:fixed;top:6px;left:12px;z-index:2147482900;font:700 13px/1 system-ui,Segoe UI,sans-serif;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:0;border:1px solid #4a5568;background:#1d2430;color:#cbd5e1;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));cursor:pointer;user-select:none';
       rb.addEventListener('click', () => { try { sessionStorage.removeItem('nixSwReload'); } catch (e) { } location.reload(); });
       document.documentElement.appendChild(rb);
     };
@@ -118,8 +125,8 @@
     };
     const render = () => {
       make(); if (!el) return; const s = state(), c = COL[s.k];
-      el.textContent = (s.k === 'ok' ? '✓ ' : s.k === 'bad' ? '⚠ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2];
-      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147483647;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:10px 13px;border-radius:10px;background:#10141a;color:#e8ecf2;border:1px solid #3a4658;box-shadow:0 4px 16px rgba(0,0,0,.5)'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
+      el.textContent = (s.k === 'ok' ? '◆ ' : s.k === 'bad' ? '▲ ' : '') + s.t; el.style.background = c[0]; el.style.borderColor = c[1]; el.style.color = c[2]; el.style.boxShadow = 'inset 4px 0 0 ' + c[1];
+      if (open) { if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;z-index:2147482900;margin:0;max-width:520px;white-space:pre-wrap;font:12px/1.5 NixArchivo,system-ui,sans-serif;padding:12px 16px 12px 18px;border-radius:0;background:#101012;color:#e8ecf2;border:1px solid #2e2e33;border-left:3px solid #F91418;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))'; document.documentElement.appendChild(box); } if (!box.isConnected) document.documentElement.appendChild(box); box.textContent = s.d.join('\n'); box.style.display = 'block'; } else if (box) box.style.display = 'none';
       try { document.documentElement.setAttribute('data-nix-status', JSON.stringify({ k: s.k, t: s.t, d: s.d })); } catch (e) { }
       const show = cfg().badge !== false; el.style.display = show ? '' : 'none'; if (rb) rb.style.display = show ? 'flex' : 'none'; if (!show && box) box.style.display = 'none';
       place();
@@ -127,9 +134,29 @@
     const font = () => { try { var xid = document.documentElement.getAttribute('data-nix-ext-id'); if (xid && !document.getElementById('nix-mods-font')) { var st = document.createElement('style'); st.id = 'nix-mods-font'; st.textContent = '@font-face{font-family:"NixArchivo";src:url(chrome-extension://' + xid + '/fonts/archivo.woff2) format("woff2");font-weight:100 900}'; document.documentElement.appendChild(st); } } catch (e) { } };
     // the M (mods) mark next to the site's FRS logo in the navbar: white tile, logo height, small gap
     const M_SVG = "<svg style=\"height:100%;width:auto;display:block\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 318\" role=\"img\" aria-label=\"FRS Mods\"><path d=\"M81 0L122 0C129 0 133 3 136 9L200 120L264 9C267 3 271 0 278 0L391 0C397 0 400 3 400 9L400 309C400 315 397 318 391 318L320 318C314 318 311 315 311 309L311 156L238 260C234 266 230 268 223 268L177 268C170 268 166 266 162 260L89 156L89 309C89 315 86 318 80 318L9 318C3 318 0 315 0 309L0 83C0 36 35 0 81 0Z\" fill=\"#0c0c0d\"/><path d=\"M170 20L230 20C237 20 240 26 236 32L207 80C203 86 197 86 193 80L164 32C160 26 163 20 170 20Z\" fill=\"#F91418\"/></svg>";
-    const markM = () => { try { if (cfg().badge === false || ((window.__nixMods || {}).rules || '').indexOf('off') === 0) { const o = document.getElementById('nix-m-mark'); if (o) o.remove(); return; } const logo = document.querySelector('svg[viewBox="0 0 1018 318"]'); if (!logo || (logo.nextElementSibling && logo.nextElementSibling.id === 'nix-m-mark')) return; const old = document.getElementById('nix-m-mark'); if (old) old.remove(); const t = document.createElement('span'); t.id = 'nix-m-mark'; t.title = 'FRS Mods'; const lh = logo.getBoundingClientRect().height || 0; t.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;height:' + (lh ? lh + 'px' : '1.3em') + ';padding:' + (lh ? Math.round(lh * 0.22) + 'px' : '.28em') + ';background:#fff;margin:' + (lh ? -Math.round(lh * 0.22) + 'px 0 ' + -Math.round(lh * 0.22) + 'px ' + Math.round(lh * 0.4) + 'px' : '-.28em 0 -.28em .5em') + ';vertical-align:middle;flex:none'; t.innerHTML = M_SVG; logo.insertAdjacentElement('afterend', t); } catch (e) { } };
-    const tick = () => { try { font(); markM(); render(); } catch (e) { } };
-    setInterval(tick, 1000); document.addEventListener('DOMContentLoaded', tick); tick();
+    const markM = () => { try { if (cfg().badge === false || ((window.__nixMods || {}).rules || '').indexOf('off') === 0) { const o = document.getElementById('nix-m-mark'); if (o) o.remove(); return; } const logo = document.querySelector('svg[viewBox="0 0 1018 318"]'); let t = document.getElementById('nix-m-mark');
+      // a floating tile that follows the logo: nothing is inserted into the game's own markup (editing it makes React throw hydration error #418)
+      if (!logo) { if (t) t.style.display = 'none'; return; }
+      const lr = logo.getBoundingClientRect(); if (!lr.width || !lr.height) { if (t) t.style.display = 'none'; return; }
+      const lh = lr.height, pad = Math.round(lh * 0.22);
+      if (!t) { t = document.createElement('span'); t.id = 'nix-m-mark'; t.title = 'FRS Mods'; t.innerHTML = M_SVG; document.documentElement.appendChild(t); }
+      t.style.cssText = 'position:fixed;z-index:2147482000;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;pointer-events:none;background:#fff;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);height:' + lh + 'px;padding:' + pad + 'px;left:' + Math.round(lr.right + lh * 0.4) + 'px;top:' + Math.round(lr.top - pad) + 'px';
+    } catch (e) { } };
+    // Everything the pill adds to the page (the M mark in the navbar, the pill, fonts) waits until React has hydrated: editing the
+    // server-rendered DOM earlier makes React throw hydration error #418. Hydrated = the page has loaded and React has tagged an element.
+    const hydrated = () => {
+      if (document.readyState !== 'complete' || Date.now() - start < 1500) return false;
+      if (Date.now() - start > 8000) return true;
+      const b = document.body; if (!b) return false;
+      const els = [b].concat([].slice.call(b.children, 0, 8));
+      return els.some(e => Object.keys(e).some(k => /^__react(Fiber|Props|Container)/.test(k)));
+    };
+    // the game's launch animation draws a huge FRS logo over the page: keep the pill and the M tile out of it until it is gone
+    // the game's launch animation (.fi-stage) is lifted above the pill and the M tile instead of hiding them
+    const lift = () => { const st = document.querySelector('.fi-stage'); for (let n = st; n && n !== document.documentElement; n = n.parentElement) { if (getComputedStyle(n).position === 'fixed') { if (n.style.zIndex !== '2147483000') n.style.zIndex = '2147483000'; break; } } };
+    const intro = () => document.querySelectorAll('svg[viewBox="0 0 1018 318"]').length > 1;   // two navbar logos = a page transition is running: hide until it ends
+    const tick = () => { try { if (!hydrated()) return; try { lift(); } catch (e) { } if (intro()) { [el, rb, box, document.getElementById('nix-m-mark')].forEach(n => { if (n) n.style.display = 'none'; }); return; } font(); markM(); render(); } catch (e) { } };
+    setInterval(tick, 1000); addEventListener('resize', tick); addEventListener('scroll', tick, true); document.addEventListener('DOMContentLoaded', tick); tick();
   } catch (e) { }
 })();
 

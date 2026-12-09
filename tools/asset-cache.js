@@ -19,7 +19,8 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ORIGIN = 'https://rebuilt.frsim.com', DIR = path.join(__dirname, '..', 'cache'), FILES = path.join(DIR, 'files');
 fs.mkdirSync(FILES, { recursive: true });
 const PATCHED = path.join(__dirname, '..', 'mods', 'patched');
-const S = { hit: 0, miss: 0, blocked: 0, faked: 0, passed: 0, bytesFromCache: 0 };
+const OFFLINE = process.env.NIX_OFFLINE === '1';
+const S = { hit: 0, miss: 0, blocked: 0, faked: 0, passed: 0, bytesFromCache: 0, failed: [] };
 const BLOCKED = [/googletagmanager\.com/, /google-analytics\.com/, /cloudflareinsights\.com/, /\/cdn-cgi\/rum/];
 const PATTERNS = [ORIGIN + '/*', 'https://www.googletagmanager.com/*', 'https://static.cloudflareinsights.com/*', 'https://*.google-analytics.com/*'];
 const key = u => crypto.createHash('sha1').update(u).digest('hex');
@@ -51,14 +52,16 @@ async function attach(send, addHandler, sessionId) {
   addHandler(async m => {
     if (m.method !== 'Fetch.requestPaused' || (m.sessionId || null) !== (sessionId || null)) return;
     const { requestId, request } = m.params, u = request.url, go = (method, p) => send(method, Object.assign({ requestId }, p || {}), sessionId);
+    // NIX_OFFLINE=1 simulates no network: whatever is not on disk fails like a dead connection (the list is in stats().failed)
+    const pass = () => { if (OFFLINE) { S.failed.push(request.method + ' ' + u.slice(0, 160)); return go('Fetch.failRequest', { errorReason: 'InternetDisconnected' }); } return go('Fetch.continueRequest'); };
     const fulfill = (code, type, body) => go('Fetch.fulfillRequest', { responseCode: code, responseHeaders: headersFor(type), body: Buffer.from(body).toString('base64') });
     try {
       if (BLOCKED.some(r => r.test(u))) { S.blocked++; return await fulfill(u.endsWith('.js') || /\/gtag\/js|beacon\.min\.js|insights/.test(u) ? 200 : 204, 'application/javascript', ''); }
       let p; try { p = new URL(u); } catch (e) { return await go('Fetch.continueRequest'); }
-      if (p.origin !== ORIGIN) { S.passed++; return await go('Fetch.continueRequest'); }
+      if (p.origin !== ORIGIN) { S.passed++; return await pass(); }
       if (p.pathname === '/geo') { S.faked++; return await fulfill(200, 'application/json', '{"c":"US","r":"","t":""}'); }
       if (p.pathname === '/version') { const b = build(); if (b) { S.faked++; return await fulfill(200, 'application/json', JSON.stringify(b)); } }
-      if (request.method !== 'GET' || p.pathname.startsWith('/api/') || p.pathname.startsWith('/_next/data/') || p.pathname.startsWith('/cdn-cgi/')) { S.passed++; return await go('Fetch.continueRequest'); }
+      if (request.method !== 'GET' || p.pathname.startsWith('/api/') || p.pathname.startsWith('/_next/data/') || p.pathname.startsWith('/cdn-cgi/')) { S.passed++; return await pass(); }
       // the custom robot's model data (built by tools/robot-build.js) is served from mods/preview under /__nix/
       if (!process.env.NOPATCH && p.pathname.startsWith('/__nix/')) { const bn = path.basename(p.pathname), mt = /^robot-(484|293|7166|2767)\.(json|bin)$/.exec(bn), nf = mt ? path.join(__dirname, '..', 'mods', 'preview-' + mt[1], bn.replace('robot-' + mt[1], 'robot')) : path.join(__dirname, '..', 'mods', 'preview', bn); if (/^robot(-484|-293|-7166|-2767)?\.(json|bin)$/.test(bn) && fs.existsSync(nf)) { S.faked++; return await fulfill(200, nf.endsWith('.json') ? 'application/json' : 'application/octet-stream', fs.readFileSync(nf)); } }
       // patched chunks (mods/patched/<name>.js, written by tools/mod-build.js) are served instead of the live file, local sessions only
@@ -67,9 +70,9 @@ async function attach(send, addHandler, sessionId) {
       const key0 = ORIGIN + p.pathname + p.search;               // the query string stays part of the key (image optimiser sizes, etc.)
       let c = readCached(key0);
       if (c) { S.hit++; S.bytesFromCache += c.body.length; return await fulfill(200, c.m.type, c.body); }
-      S.miss++; c = await fillOne(key0, request.headers || {});
+      S.miss++; c = OFFLINE ? null : await fillOne(key0, request.headers || {});
       if (c) return await fulfill(200, c.m.type, c.body);
-      return await go('Fetch.continueRequest');
+      return await pass();
     } catch (e) { try { await go('Fetch.continueRequest'); } catch (e2) { } }
   });
 }

@@ -59,7 +59,7 @@ function apply(t, edits) {
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'files'), { recursive: true });
-const rules = []; let id = 1, total = 0;
+const rules = []; let id = 1, total = 0; const clash = {};
 const rule = (regex, file, types) => rules.push({ id: id++, priority: 1, action: { type: 'redirect', redirect: { extensionPath: '/files/' + file } }, condition: { regexFilter: regex, resourceTypes: types, requestDomains: ['rebuilt.frsim.com'] } });
 // load a chunk the way the browser does and return its module functions' sources
 const factories = text => { const box = { TURBOPACK: [] }; box.globalThis = box; vm.runInNewContext(text, box); const out = []; for (const c of box.TURBOPACK) for (const x of c) if (typeof x === 'function') out.push(x.toString()); return out; };
@@ -73,12 +73,21 @@ for (const f of fs.readdirSync(PATCHED)) {
   const made = edits.map(e => AP.make(e.f, e.r, a));
   // the fuzzy form must find the same single spot in today's file and give the same replacement
   for (const e of made) { const re = new RegExp(e.rx, 'g'); const hits = [...a.matchAll(re)]; if (hits.length !== 1) { console.warn('  ' + f + ': an edit has no unique fuzzy form; it will only match exactly'); e.rx = ''; continue; } const rep = e.rt.replace(/\u0001(\d+)\u0001/g, (_, k) => hits[0][+k]); if (rep !== e.r) throw new Error(f + ': fuzzy replacement differs from the exact one'); }
+  // name-clash check: code we insert must not declare a short name the game already uses (a rebuild can rename the game's variables onto ours); __nix-prefixed names cannot clash
+  for (const e of made) {
+    let pre = 0; while (pre < e.f.length && pre < e.r.length && e.f[pre] === e.r[pre]) pre++;
+    let suf = 0; while (suf < e.f.length - pre && suf < e.r.length - pre && e.f[e.f.length - 1 - suf] === e.r[e.r.length - 1 - suf]) suf++;
+    for (const n of AP.clashRisk(e.r.slice(pre, e.r.length - suf))) if (new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(a)) (clash[f] = clash[f] || new Set()).add(n);
+  }
+  if (clash[f]) console.warn('  ' + f + ': ' + clash[f].size + ' short name(s) declared by inserted code are also used by the game here (often legal inner scopes; a game rebuild that makes one a real clash is caught at load by the per-feature compile check and that feature is switched off)');
   // run the browser path: patch each module function on its own, and compare with the patched file's functions
   const fa = factories(a), fb = factories(b), done = {};
   const got = fa.map(src => { const res = AP.applyAll(src, made, done); if (!res) return src; res.found.forEach(k => { done[k] = 1; }); return res.out; });
   if (Object.keys(done).length !== made.length) throw new Error(f + ': ' + (made.length - Object.keys(done).length) + ' edit(s) are not inside a single module');
   if (got.length !== fb.length || got.some((x, k) => x !== fb[k])) throw new Error(f + ': patching module by module does not give the patched file');
-  sets.push({ label: f, edits: made, engine: a.includes('robots:[{id:0,team:e,alliance:t.alliance') || undefined });
+  // which features this chunk carries: the status pill uses it to say what is affected when a chunk stops matching
+  const feat = [['graphics', /__nixGfx/], ['bots', /nixBots|nixBotIn/], ['robots', /10989/]].filter(([, re]) => re.test(b) && !re.test(a)).map(x => x[0]);
+  sets.push({ label: f, feat, edits: made, engine: a.includes('robots:[{id:0,team:e,alliance:t.alliance') || undefined });
   console.log(f.padEnd(24), edits.length + ' edits, verified module by module (exact and by shape)');
 }
 // the wasm engine factory ships in a few builds (simd / nosimd); the worker loads only one, so the others are optional
@@ -102,10 +111,9 @@ const patches = { format: 1, shell: SHELL, rev: Date.now(), ext: VERSION, build,
 fs.writeFileSync(path.join(OUT, 'patches.json'), JSON.stringify(patches));
 if (process.env.RELEASE) { fs.mkdirSync(path.join(root, 'dist'), { recursive: true }); fs.writeFileSync(path.join(root, 'dist', 'patches.json'), JSON.stringify(patches)); console.log('wrote dist/patches.json and dist/models (published rules and models)'); }
 total = JSON.stringify(patches).length;
-{ const eng = fs.readFileSync(path.join(__dirname, 'ext-autopatch.js'), 'utf8'), hook = fs.readFileSync(path.join(__dirname, 'ext-hook.js'), 'utf8'), gfxp = fs.readFileSync(path.join(__dirname, 'gfx-presets.js'), 'utf8'), gfx = fs.readFileSync(path.join(__dirname, 'ext-gfx.js'), 'utf8'); fs.writeFileSync(path.join(OUT, 'guard.js'), 'var __nixLeaderboard = ' + JSON.stringify(LEADERBOARD) + ';\nvar __nixBundled = ' + JSON.stringify(patches) + ';\n' + eng + '\n' + hook + '\n' + gfxp + '\n' + gfx + '\nvar __nixWorkerSrc = ' + JSON.stringify(fs.readFileSync(path.join(__dirname, 'ext-worker-shim.js'), 'utf8') + '\n' + eng + '\n' + hook) +';\n' + fs.readFileSync(path.join(__dirname, 'nix-guard.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-models.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots.js'), 'utf8') + (!process.env.NO_BOT_AI && fs.existsSync(path.join(root, 'mods', 'bots', 'frsim-ai.js')) ? '\n' + fs.readFileSync(path.join(root, 'mods', 'bots', 'frsim-ai.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots-ai.js'), 'utf8') : '') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots-ui.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-leaderboard.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-gfx-ui.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'changelog-data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-changelog-ui.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-sound.js'), 'utf8')); }
+{ const eng = fs.readFileSync(path.join(__dirname, 'ext-autopatch.js'), 'utf8'), hook = fs.readFileSync(path.join(__dirname, 'ext-hook.js'), 'utf8'), gfxp = fs.readFileSync(path.join(__dirname, 'gfx-presets.js'), 'utf8'), gfx = fs.readFileSync(path.join(__dirname, 'ext-gfx.js'), 'utf8'); fs.writeFileSync(path.join(OUT, 'guard.js'), 'var __nixLeaderboard = ' + JSON.stringify(LEADERBOARD) + ';\nvar __nixBundled = ' + JSON.stringify(patches) + ';\n' + eng + '\n' + hook + '\n' + gfxp + '\n' + gfx + '\nvar __nixWorkerSrc = ' + JSON.stringify(fs.readFileSync(path.join(__dirname, 'ext-worker-shim.js'), 'utf8') + '\n' + eng + '\n' + hook) +';\n' + fs.readFileSync(path.join(__dirname, 'nix-guard.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-models.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots.js'), 'utf8') + (!process.env.NO_BOT_AI && fs.existsSync(path.join(root, 'mods', 'bots', 'frsim-ai.js')) ? '\n' + fs.readFileSync(path.join(root, 'mods', 'bots', 'frsim-ai.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots-ai.js'), 'utf8') : '') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-bots-ui.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-leaderboard.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-gfx-ui.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'changelog-data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ext-changelog-ui.js'), 'utf8') + String.fromCharCode(10) + fs.readFileSync(path.join(__dirname, 'ext-scout-ui.js'), 'utf8')); }
 for (const [from, to] of [['ext-bridge.js', 'bridge.js'], ['ext-popup.html', 'popup.html'], ['ext-popup.js', 'popup.js'], ['gfx-presets.js', 'gfx-presets.js'], ['changelog-data.js', 'changelog-data.js']]) fs.copyFileSync(path.join(__dirname, from), path.join(OUT, to));
 fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true }); for (const ff of fs.readdirSync(path.join(__dirname, 'fonts'))) fs.copyFileSync(path.join(__dirname, 'fonts', ff), path.join(OUT, 'fonts', ff));   // Inter, Space Grotesk, JetBrains Mono (OFL) for the mod menu
-fs.mkdirSync(path.join(OUT, 'sounds'), { recursive: true }); for (const ff of fs.readdirSync(path.join(__dirname, 'sounds')).filter(f => /\.(wav|mp3)$/.test(f))) fs.copyFileSync(path.join(__dirname, 'sounds', ff), path.join(OUT, 'sounds', ff));   // robot sounds (CC0 + team recordings)
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true }); for (const ff of fs.readdirSync(path.join(__dirname, 'brand', 'icons'))) fs.copyFileSync(path.join(__dirname, 'brand', 'icons', ff), path.join(OUT, 'icons', ff));   // the M logo (tools/brand)
 fs.writeFileSync(path.join(OUT, 'rules.json'), JSON.stringify(rules, null, 1));
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({

@@ -3,10 +3,10 @@
 // hub-on, climb, win, lose. Pure Node (no packages), 44.1 kHz mono 16-bit PCM
 // to match the other WAVs in this folder. Deterministic: same output every run.
 //
-//   node tools/gen-sounds.js
+//   node sound/gen-sounds.js
 //
 // The generated files are committed; this script only needs re-running when the
-// sound design changes. See tools/sounds/CREDITS.md.
+// sound design changes. See sound/sounds/CREDITS.md.
 //
 // Design notes (why these sound produced, not like beeps):
 //  - FM bells (inharmonic partials) instead of stacked sines for the chimes.

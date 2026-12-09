@@ -66,5 +66,17 @@
     var out = '', at = 0; pos.forEach(function (p) { out += src.slice(at, p.i) + p.rep; at = p.i + p.len; }); out += src.slice(at);
     return { out: out, found: pos.map(function (p) { return p.k; }), modes: pos.map(function (p) { return p.mode; }) };
   }
-  return { tokens: tokens, make: make, find: find, applyAll: applyAll };
+  // names a piece of inserted code declares with let / const / var that are not __nix-prefixed: a game rebuild can hand any of these names to one of its own variables, which then fails to compile ("already declared")
+  function clashRisk(code) {
+    var out = [], m, re = /\b(?:let|const|var)\s+([^;]*)/g;
+    while ((m = re.exec(code))) {
+      var depth = 0, cur = '', list = m[1] + ',';
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i]; if ('([{'.indexOf(c) >= 0) depth++; else if (')]}'.indexOf(c) >= 0) depth--;
+        if (c === ',' && depth === 0) { var q = /^\s*([A-Za-z_$][\w$]*)/.exec(cur); if (q && q[1].indexOf('__nix') !== 0 && out.indexOf(q[1]) < 0) out.push(q[1]); cur = ''; } else cur += c;
+      }
+    }
+    return out;
+  }
+  return { tokens: tokens, make: make, find: find, applyAll: applyAll, clashRisk: clashRisk };
 });
